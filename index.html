@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalshi Paper Portfolios</title>
+<style>
+:root {
+  --bg: #0a0c12;
+  --panel: #12151e;
+  --border: #252a3a;
+  --text: #eef1f6;
+  --muted: #8a92a6;
+  --accent: #4d8dff;
+  --green: #2ecc71;
+  --red: #e74c3c;
+  --yellow: #f1c40f;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); padding: 16px; }
+.topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 12px; }
+h1 { font-size: 1.4rem; font-weight: 650; }
+.select-wrap select {
+  background: var(--panel); color: var(--text); border: 1px solid var(--border);
+  padding: 8px 12px; border-radius: 8px; font-size: 0.95rem; min-width: 260px;
+}
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 18px; }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.card .lbl { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.card .val { font-size: 1.35rem; font-weight: 700; margin-top: 2px; }
+.card .val.pos { color: var(--green); }
+.card .val.neg { color: var(--red); }
+.chart-box { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 18px; }
+.chart-box h3 { font-size: 0.9rem; color: var(--muted); margin-bottom: 8px; }
+svg { width: 100%; height: 160px; }
+.filters { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+.filters button {
+  background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+  padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.8rem;
+}
+.filters button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+th { text-align: left; color: var(--muted); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; padding: 8px 6px; border-bottom: 1px solid var(--border); }
+td { padding: 7px 6px; border-bottom: 1px solid var(--border); }
+tr:hover td { background: #161a26; }
+.pos { color: var(--green); }
+.neg { color: var(--red); }
+.note { color: var(--muted); font-size: 0.78rem; margin: 8px 0; }
+.totals { display: flex; gap: 20px; font-size: 0.85rem; margin-top: 10px; color: var(--muted); }
+.totals b { color: var(--text); }
+footer { margin-top: 30px; color: var(--muted); font-size: 0.72rem; text-align: center; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <h1>Kalshi Paper Portfolios</h1>
+  <div class="select-wrap">
+    <select id="acctSelect" onchange="changeAccount(this.value)">
+      <option value="all">All Portfolios</option>
+      <option value="consensus">Consensus (6-book + X)</option>
+      <option value="refined">Refined (Control · Spreads)</option>
+      <option value="weather">Weather V2</option>
+      <option value="ingame">In-Game</option>
+      <option value="fade">Fade (H3)</option>
+      <option value="fav65">65–80c Favorites (H6)</option>
+    </select>
+  </div>
+</div>
+
+<div class="summary" id="summary"></div>
+<div class="chart-box">
+  <h3 id="chartTitle">Equity Curve</h3>
+  <svg id="chart" viewBox="0 0 800 160"></svg>
+</div>
+
+<div class="filters" id="filters">
+  <button data-f="all" class="active" onclick="setFilter('all')">All Trades</button>
+  <button data-f="wins" onclick="setFilter('wins')">Wins</button>
+  <button data-f="losses" onclick="setFilter('losses')">Losses</button>
+  <button data-f="open" onclick="setFilter('open')">Open</button>
+</div>
+<div class="note" id="tradeNote"></div>
+<table>
+  <thead>
+    <tr>
+      <th>Time</th><th>Market</th><th>Side</th><th>Qty</th><th>Price</th><th>Fee</th><th>Cost</th><th>P&L</th><th>Status</th>
+    </tr>
+  </thead>
+  <tbody id="trades"></tbody>
+</table>
+<div class="totals" id="totals"></div>
+<footer>Independent paper experiments · snapshot Dec 18, 2026 4:53 PM ET · Blend removed</footer>
+
+<script>
+const ACCOUNTS = {
+  consensus: { name: "Consensus", equity: 987.95, cash: 964.02, openCost: 35.98, realized: 0, openCount: 5, pendingCount: 3, settled: 0, wins: 0, losses: 0, curve: null },
+  refined: { name: "Refined", equity: 1181.79, cash: 1162.27, openCost: 21.0, realized: 183.27, openCount: 1, pendingCount: 0, settled: 59, wins: 46, losses: 13, curve: [1000,1008.53,988.97,1003.01,983.33,991.03,996.02,1000.55,981.31,968.78,975.44,986.34,991.56,999.27,1010.84,1016.52,1029.42,1040.99,1053.57,1034.14,1014.85,994.8,1009.94,1017.66,1029.61,1044.75,1051.15,1061.81,1041.53,1048.19,1060.51,1072.14,1084.79,1098.49,1106.76,1086.42,1098.74,1077.96,1085.13,1090.54,1069.81] },
+  weather: { name: "Weather V2", equity: 972.33, cash: 917.56, openCost: 122.65, realized: 40.21, openCount: 7, pendingCount: 5, settled: 8, wins: 8, losses: 0, curve: null },
+  ingame: { name: "In-Game", equity: 1000, cash: 1000, openCost: 0, realized: 0, openCount: 0, pendingCount: 0, settled: 0, wins: 0, losses: 0, curve: null },
+  fade: { name: "Fade (H3)", equity: 1000, cash: 1000, openCost: 0, realized: 0, openCount: 0, pendingCount: 0, settled: 0, wins: 0, losses: 0, curve: null },
+  fav65: { name: "65–80c Favs", equity: 999.9, cash: 980.3, openCost: 19.7, realized: 0, openCount: 1, pendingCount: 0, settled: 0, wins: 0, losses: 0, curve: null },
+};
+
+const REFINED_TRADES = [
+  {time:"Dec 17 2:09 PM",title:"Everton wins by over 2.5 goals",side:"NO",qty:29,price:0.70,fee:0.43,cost:20.73,pnl:-20.73,status:"settled yes"},
+  {time:"Dec 17 2:09 PM",title:"Ajax wins by over 2.5 goals",side:"NO",qty:26,price:0.78,fee:0.31,cost:20.59,pnl:5.41,status:"settled no"},
+  {time:"Dec 17 2:09 PM",title:"Monaco wins by over 2.5 goals",side:"YES",qty:28,price:0.73,fee:0.39,cost:20.83,pnl:7.17,status:"settled yes"},
+  {time:"Dec 17 2:08 PM",title:"Atalanta wins by over 2.5 goals",side:"NO",qty:36,price:0.56,fee:0.62,cost:20.78,pnl:-20.78,status:"settled yes"},
+  {time:"Dec 17 2:08 PM",title:"Freiburg wins by over 1.5 goals",side:"YES",qty:33,price:0.61,fee:0.55,cost:20.68,pnl:12.32,status:"settled yes"},
+  {time:"Dec 17 2:08 PM",title:"Lugano wins by over 1.5 goals",side:"NO",qty:26,price:0.77,fee:0.32,cost:20.34,pnl:-20.34,status:"settled yes"},
+  {time:"Dec 17 2:08 PM",title:"Brighton wins by over 1.5 goals",side:"NO",qty:29,price:0.70,fee:0.43,cost:20.73,pnl:8.27,status:"settled no"},
+  {time:"Dec 17 2:08 PM",title:"Enschede wins by over 2.5 goals",side:"NO",qty:34,price:0.58,fee:0.58,cost:20.30,pnl:13.70,status:"settled no"},
+  {time:"Dec 17 2:08 PM",title:"Georgia wins by over 26.5 pts",side:"NO",qty:33,price:0.60,fee:0.55,cost:20.35,pnl:12.65,status:"settled no"},
+  {time:"Dec 17 2:08 PM",title:"Texas A&M wins by over 15.5 pts",side:"NO",qty:32,price:0.62,fee:0.53,cost:20.37,pnl:11.63,status:"settled no"},
+];
+
+const CONSENSUS_OPEN = [
+  {time:"Dec 17 7:13 PM",title:"Bayern Munich wins (Bundesliga)",side:"NO",qty:27,price:0.27,fee:0.09,cost:7.38,pnl:null,status:"open"},
+  {time:"Dec 17 7:13 PM",title:"Inter wins (Serie A)",side:"NO",qty:33,price:0.24,fee:0.11,cost:8.03,pnl:null,status:"open"},
+  {time:"Dec 17 7:13 PM",title:"Orlando wins (NBA)",side:"NO",qty:17,price:0.40,fee:0.07,cost:6.87,pnl:null,status:"open"},
+  {time:"Dec 17 7:13 PM",title:"Minnesota wins (NBA)",side:"NO",qty:17,price:0.44,fee:0.07,cost:7.55,pnl:null,status:"open"},
+  {time:"Dec 17 8:02 PM",title:"Charlotte wins vs OKC (NBA)",side:"YES",qty:16,price:0.38,fee:0.07,cost:6.15,pnl:null,status:"open"},
+];
+
+const WEATHER_POS = [
+  {time:"Dec 18 12:39 PM",title:"Miami high 75-76F on Dec 18 (NO)",side:"NO",qty:50,price:0.40,fee:0,cost:20.0,pnl:null,status:"open"},
+];
+
+const usd = v => (v==null?""::(v<0?"-$":"$")+Math.abs(v).toFixed(2));
+const signed = v => (v>0?"+$":v<0?"-$":"$")+Math.abs(v).toFixed(2);
+
+let current = "all";
+let filter = "all";
+
+function getTrades(key) {
+  if (key === "refined") return REFINED_TRADES;
+  if (key === "consensus") return CONSENSUS_OPEN;
+  if (key === "weather") return WEATHER_POS;
+  return [];
+}
+
+function changeAccount(v) {
+  current = v;
+  filter = "all";
+  document.querySelectorAll(".filters button").forEach(b => b.classList.toggle("active", b.dataset.f==="all"));
+  render();
+}
+
+function setFilter(f) {
+  filter = f;
+  document.querySelectorAll(".filters button").forEach(b => b.classList.toggle("active", b.dataset.f===f));
+  render();
+}
+
+function render() {
+  const keys = current === "all" ? Object.keys(ACCOUNTS) : [current];
+  let totalEq = 0, totalReal = 0;
+  keys.forEach(k => {
+    const a = ACCOUNTS[k];
+    totalEq += a.equity;
+    totalReal += a.realized;
+  });
+  const start = keys.length * 1000;
+  const mtm = totalEq - start;
+
+  document.getElementById("summary").innerHTML = `
+    <div class="card"><div class="lbl">Equity</div><div class="val ${totalEq>=start?'pos':'neg'}">${usd(totalEq)}</div></div>
+    <div class="card"><div class="lbl">MTM P&L</div><div class="val ${mtm>=0?'pos':'neg'}">${signed(mtm)}</div></div>
+    <div class="card"><div class="lbl">Realized</div><div class="val ${totalReal>=0?'pos':'neg'}">${signed(totalReal)}</div></div>
+    <div class="card"><div class="lbl">Cash</div><div class="val">${usd(keys.reduce((s,k)=>s+ACCOUNTS[k].cash,0))}</div></div>
+    <div class="card"><div class="lbl">Open Cost</div><div class="val">${usd(keys.reduce((s,k)=>s+ACCOUNTS[k].openCost,0))}</div></div>
+  `;
+
+  const curve = current === "refined" ? ACCOUNTS.refined.curve : (current === "all" ? ACCOUNTS.refined.curve : null);
+  const svg = document.getElementById("chart");
+  const title = document.getElementById("chartTitle");
+  if (curve) {
+    title.textContent = "Equity Curve — Refined (static 40-trade snapshot)";
+    const min = Math.min(...curve)-10, max = Math.max(...curve)+10;
+    const pts = curve.map((v,i) => {
+      const x = 20 + (i/(curve.length-1))*760;
+      const y = 140 - ((v-min)/(max-min))*120;
+      return `${x},${y}`;
+    }).join(" ");
+    svg.innerHTML = `<polyline fill="none" stroke="#4d8dff" stroke-width="2" points="${pts}"/><text x="20" y="155" fill="#8a92a6" font-size="11">Start $1,000</text>`;
+  } else {
+    title.textContent = "Equity Curve — not available for this selection";
+    svg.innerHTML = `<text x="400" y="80" text-anchor="middle" fill="#8a92a6" font-size="13">No equity curve data</text>`;
+  }
+
+  let trades = [];
+  if (current === "all") {
+    trades = [...REFINED_TRADES, ...CONSENSUS_OPEN, ...WEATHER_POS];
+  } else {
+    trades = getTrades(current);
+  }
+  if (filter === "wins") trades = trades.filter(t => t.pnl != null && t.pnl > 0);
+  if (filter === "losses") trades = trades.filter(t => t.pnl != null && t.pnl <= 0);
+  if (filter === "open") trades = trades.filter(t => t.status === "open" || t.pnl == null);
+
+  document.getElementById("trades").innerHTML = trades.map(t => `
+    <tr>
+      <td>${t.time}</td>
+      <td>${t.title}</td>
+      <td>${t.side}</td>
+      <td>${t.qty}</td>
+      <td>${usd(t.price)}</td>
+      <td>${usd(t.fee)}</td>
+      <td>${usd(t.cost)}</td>
+      <td class="${t.pnl>0?'pos':t.pnl<0?'neg':''}">${t.pnl==null?"":signed(t.pnl)}</td>
+      <td>${t.status}</td>
+    </tr>
+  `).join("") || `<tr><td colspan="9" style="text-align:center;color:#8a92a6">No trades match filter</td></tr>`;
+
+  const shownPnl = trades.reduce((s,t) => s + (t.pnl||0), 0);
+  const shownFees = trades.reduce((s,t) => s + (t.fee||0), 0);
+  const shownCost = trades.reduce((s,t) => s + (t.cost||0), 0);
+  document.getElementById("totals").innerHTML = `
+    <span>Shown trades: <b>${trades.length}</b></span>
+    <span>Fees: <b>${usd(shownFees)}</b></span>
+    <span>Cost: <b>${usd(shownCost)}</b></span>
+    <span>P&L: <b class="${shownPnl>=0?'pos':'neg'}">${signed(shownPnl)}</b></span>
+  `;
+  document.getElementById("tradeNote").textContent = current === "refined" || current === "all"
+    ? "Showing static trade snapshot (Refined has full history; others show open positions). Live settled counts are in the summary."
+    : "Open positions only. Full settled history available in the original bot logs.";
+}
+
+render();
+</script>
+</body>
+</html>

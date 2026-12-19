@@ -15,6 +15,7 @@ h1{font-size:1.35rem;font-weight:650}
 select,button{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:.9rem}
 button{cursor:pointer;background:var(--accent);border-color:var(--accent);font-weight:600}
 button:hover{opacity:.9}
+button:disabled{opacity:.6;cursor:default}
 .meta{color:var(--muted);font-size:.78rem;margin-top:4px}
 .summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:14px 0}
 .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
@@ -27,13 +28,19 @@ svg{width:100%;height:150px;display:block}
 .filters{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
 .filters button{background:var(--panel);border-color:var(--border);color:var(--muted);font-weight:500}
 .filters button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:.8rem}
-th{text-align:left;color:var(--muted);font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;padding:7px 5px;border-bottom:1px solid var(--border)}
+th{text-align:left;color:var(--muted);font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;padding:7px 5px;border-bottom:1px solid var(--border);white-space:nowrap}
 td{padding:7px 5px;border-bottom:1px solid var(--border)}
 tr:hover td{background:#1a1f2c}
+tr.clickable{cursor:pointer}
 .note{color:var(--muted);font-size:.78rem;margin:6px 0 10px}
 .totals{display:flex;gap:18px;flex-wrap:wrap;font-size:.82rem;color:var(--muted);margin-top:8px}
 .totals b{color:var(--text)}
+.tag{display:inline-block;font-size:.66rem;padding:1px 6px;border-radius:6px;border:1px solid var(--border);color:var(--muted);margin-left:4px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--muted);margin-right:5px}
+.dot.on{background:var(--green)}.dot.off{background:var(--red)}
+a{color:var(--text);text-decoration:none}a:hover{text-decoration:underline}
 footer{margin-top:24px;color:var(--muted);font-size:.72rem;text-align:center}
 </style>
 </head>
@@ -42,70 +49,221 @@ footer{margin-top:24px;color:var(--muted);font-size:.72rem;text-align:center}
   <div class="top">
     <div>
       <h1>Kalshi Paper Portfolios</h1>
-      <div class="meta" id="updated">Last snapshot: Dec 18, 2026 4:53 PM ET · Blend removed</div>
+      <div class="meta" id="updated">Loading live snapshot…</div>
     </div>
     <div class="controls">
       <select id="acct" onchange="setAccount(this.value)">
-        <option value="all">All Portfolios</option>
-        <option value="consensus">Consensus</option>
-        <option value="refined">Refined (Control)</option>
-        <option value="weather">Weather V2</option>
-        <option value="ingame">In-Game</option>
-        <option value="fade">Fade (H3)</option>
-        <option value="fav65">65–80c Favorites</option>
+        <option value="all">All 7 Portfolios</option>
       </select>
-      <button onclick="refresh()">Refresh</button>
+      <button id="refreshBtn" onclick="refresh()">Refresh</button>
     </div>
   </div>
   <div class="summary" id="summary"></div>
+
+  <div class="box" id="botsBox">
+    <h3>Portfolios (click a row to drill in)</h3>
+    <div class="scroll"><table><thead><tr><th>Portfolio</th><th>Status</th><th>Equity</th><th>MTM P&amp;L</th><th>ROI</th><th>Cash</th><th>Open Cost</th><th>Realized</th><th>W-L</th><th>Settled</th><th>Open</th><th>Resting</th><th>Last Cycle</th></tr></thead><tbody id="bots"></tbody></table></div>
+  </div>
+
   <div class="box"><h3 id="chartTitle">Equity Curve</h3><svg id="chart" viewBox="0 0 800 150"></svg></div>
+
+  <div class="box">
+    <h3 id="openTitle">Open Positions</h3>
+    <div class="scroll"><table><thead><tr><th>Bot</th><th>Opened</th><th>Market</th><th>Side</th><th>Qty</th><th>Entry</th><th>Cost</th><th>Bid</th><th>Mark Value</th><th>Unrealized</th></tr></thead><tbody id="open"></tbody></table></div>
+  </div>
+
+  <div class="box">
+    <h3 id="restTitle">Resting Orders</h3>
+    <div class="scroll"><table><thead><tr><th>Bot</th><th>Placed</th><th>Type</th><th>Market</th><th>Side</th><th>Qty</th><th>Limit</th><th>Est. Cost / Value</th><th>Queue Ahead</th></tr></thead><tbody id="resting"></tbody></table></div>
+  </div>
+
   <div class="filters">
     <button data-f="all" class="active" onclick="setFilter('all')">All</button>
     <button data-f="wins" onclick="setFilter('wins')">Wins</button>
     <button data-f="losses" onclick="setFilter('losses')">Losses</button>
-    <button data-f="open" onclick="setFilter('open')">Open</button>
   </div>
   <div class="note" id="note"></div>
-  <table><thead><tr><th>Time</th><th>Market</th><th>Side</th><th>Qty</th><th>Price</th><th>Fee</th><th>Cost</th><th>P&L</th><th>Status</th></tr></thead><tbody id="trades"></tbody></table>
+  <div class="scroll"><table><thead><tr><th>Bot</th><th>Closed</th><th>Market</th><th>Side</th><th>Qty</th><th>Entry</th><th>Exit</th><th>Cost</th><th>P&amp;L</th><th>Status</th></tr></thead><tbody id="trades"></tbody></table></div>
   <div class="totals" id="totals"></div>
-  <footer>Independent paper experiments · static snapshot (no live feed on this page) · Refresh reloads the page</footer>
+  <footer>Independent paper experiments · live feed via GitHub Gist, uploaded every 5 minutes · Refresh pulls the latest snapshot · auto-refresh every 5 min</footer>
 </div>
 <script>
-const A={consensus:{equity:987.95,cash:964.02,openCost:35.98,realized:0},refined:{equity:1181.79,cash:1162.27,openCost:21,realized:183.27,curve:[1000,1008.53,988.97,1003.01,983.33,991.03,996.02,1000.55,981.31,968.78,975.44,986.34,991.56,999.27,1010.84,1016.52,1029.42,1040.99,1053.57,1034.14,1014.85,994.8,1009.94,1017.66,1029.61,1044.75,1051.15,1061.81,1041.53,1048.19,1060.51,1072.14,1084.79,1098.49,1106.76,1086.42,1098.74,1077.96,1085.13,1090.54,1069.81]},weather:{equity:972.33,cash:917.56,openCost:122.65,realized:40.21},ingame:{equity:1000,cash:1000,openCost:0,realized:0},fade:{equity:1000,cash:1000,openCost:0,realized:0},fav65:{equity:999.9,cash:980.3,openCost:19.7,realized:0}};
-const T={refined:[{t:"Dec 17 2:09 PM",m:"Everton wins by over 2.5 goals",s:"NO",q:29,p:0.70,f:0.43,c:20.73,pnl:-20.73,st:"settled yes"},{t:"Dec 17 2:09 PM",m:"Ajax wins by over 2.5 goals",s:"NO",q:26,p:0.78,f:0.31,c:20.59,pnl:5.41,st:"settled no"},{t:"Dec 17 2:09 PM",m:"Monaco wins by over 2.5 goals",s:"YES",q:28,p:0.73,f:0.39,c:20.83,pnl:7.17,st:"settled yes"},{t:"Dec 17 2:08 PM",m:"Atalanta wins by over 2.5 goals",s:"NO",q:36,p:0.56,f:0.62,c:20.78,pnl:-20.78,st:"settled yes"},{t:"Dec 17 2:08 PM",m:"Freiburg wins by over 1.5 goals",s:"YES",q:33,p:0.61,f:0.55,c:20.68,pnl:12.32,st:"settled yes"},{t:"Dec 17 2:08 PM",m:"Lugano wins by over 1.5 goals",s:"NO",q:26,p:0.77,f:0.32,c:20.34,pnl:-20.34,st:"settled yes"},{t:"Dec 17 2:08 PM",m:"Brighton wins by over 1.5 goals",s:"NO",q:29,p:0.70,f:0.43,c:20.73,pnl:8.27,st:"settled no"},{t:"Dec 17 2:08 PM",m:"Enschede wins by over 2.5 goals",s:"NO",q:34,p:0.58,f:0.58,c:20.30,pnl:13.70,st:"settled no"},{t:"Dec 17 2:08 PM",m:"Georgia wins by over 26.5 pts",s:"NO",q:33,p:0.60,f:0.55,c:20.35,pnl:12.65,st:"settled no"},{t:"Dec 17 2:08 PM",m:"Texas A&M wins by over 15.5 pts",s:"NO",q:32,p:0.62,f:0.53,c:20.37,pnl:11.63,st:"settled no"}],consensus:[{t:"Dec 17 7:13 PM",m:"Bayern Munich wins (Bundesliga)",s:"NO",q:27,p:0.27,f:0.09,c:7.38,pnl:null,st:"open"},{t:"Dec 17 7:13 PM",m:"Inter wins (Serie A)",s:"NO",q:33,p:0.24,f:0.11,c:8.03,pnl:null,st:"open"},{t:"Dec 17 7:13 PM",m:"Orlando wins (NBA)",s:"NO",q:17,p:0.40,f:0.07,c:6.87,pnl:null,st:"open"},{t:"Dec 17 7:13 PM",m:"Minnesota wins (NBA)",s:"NO",q:17,p:0.44,f:0.07,c:7.55,pnl:null,st:"open"},{t:"Dec 17 8:02 PM",m:"Charlotte wins vs OKC (NBA)",s:"YES",q:16,p:0.38,f:0.07,c:6.15,pnl:null,st:"open"}],weather:[{t:"Dec 18 12:39 PM",m:"Miami high 75-76F on Dec 18 (NO)",s:"NO",q:50,p:0.40,f:0,c:20,pnl:null,st:"open"}]};
-const usd=v=>v==null?"":(v<0?"-$":"$")+Math.abs(v).toFixed(2);
-const sgn=v=>(v>0?"+$":v<0?"-$":"$")+Math.abs(v).toFixed(2);
-let acct="all",filt="all";
-function refresh(){document.getElementById("updated").textContent="Refreshing…";location.reload()}
-function setAccount(v){acct=v;filt="all";document.querySelectorAll(".filters button").forEach(b=>b.classList.toggle("active",b.dataset.f==="all"));render()}
+const GIST_ID="ff3e5f7bcbb392cc39b25a2c74dac305";
+const API_URL="https://api.github.com/gists/"+GIST_ID;
+const RAW_URL="https://gist.githubusercontent.com/alim-c3/"+GIST_ID+"/raw/live_snapshot.json";
+const ORDER=["consensus","refined","blend","weather","ingame","fade","fav65"];
+let DATA=null, acct="all", filt="all", source="", loading=false;
+
+const usd=v=>v==null||isNaN(v)?"":(v<0?"-$":"$")+Math.abs(v).toFixed(2);
+const sgn=v=>v==null||isNaN(v)?"":(v>0?"+$":v<0?"-$":"$")+Math.abs(v).toFixed(2);
+const px=v=>v==null||isNaN(v)?"":Number(v).toFixed(2);
+const pct=v=>v==null||isNaN(v)?"":(v>0?"+":"")+Number(v).toFixed(2)+"%";
+const cls=v=>v>0?"pos":v<0?"neg":"";
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const link=(txt,url)=>url?'<a href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(txt)+'</a>':esc(txt);
+const shortName=a=>(a.name||a.key).split(" (")[0];
+
+async function fetchSnapshot(){
+  const t=Date.now();
+  try{
+    const r=await fetch(API_URL+"?t="+t,{cache:"no-store",headers:{"Accept":"application/vnd.github+json"}});
+    if(!r.ok) throw new Error("Gist API HTTP "+r.status);
+    const g=await r.json();
+    const f=g.files&&g.files["live_snapshot.json"];
+    if(!f) throw new Error("live_snapshot.json not in gist");
+    if(f.truncated||!f.content){
+      const rr=await fetch((f.raw_url||RAW_URL)+(String(f.raw_url||"").includes("?")?"&":"?")+"t="+t,{cache:"no-store"});
+      if(!rr.ok) throw new Error("raw HTTP "+rr.status);
+      source="Gist API (raw file)";
+      return JSON.parse(await rr.text());
+    }
+    source="Gist API";
+    return JSON.parse(f.content);
+  }catch(e){
+    console.warn("Gist API failed, falling back to raw:",e);
+    const r2=await fetch(RAW_URL+"?t="+t,{cache:"no-store"});
+    if(!r2.ok) throw new Error("fallback raw HTTP "+r2.status+" (API: "+e.message+")");
+    source="raw Gist (API fallback)";
+    return JSON.parse(await r2.text());
+  }
+}
+
+async function load(manual){
+  if(loading) return;
+  loading=true;
+  const btn=document.getElementById("refreshBtn");
+  btn.disabled=true; btn.textContent="Refreshing…";
+  const u=document.getElementById("updated");
+  try{
+    const d=await fetchSnapshot();
+    if(!d||!Array.isArray(d.accounts)) throw new Error("unexpected snapshot format");
+    DATA=d;
+    fillSelect();
+    render();
+  }catch(e){
+    u.textContent=(DATA?"Refresh failed, showing last loaded snapshot · ":"Could not load live snapshot · ")+e.message;
+    u.classList.add("neg");
+  }finally{
+    loading=false; btn.disabled=false; btn.textContent="Refresh";
+  }
+}
+function refresh(){load(true)}
+
+function fillSelect(){
+  const sel=document.getElementById("acct");
+  const cur=acct;
+  const accs=sortedAccounts();
+  sel.innerHTML='<option value="all">All '+accs.length+' Portfolios</option>'+accs.map(a=>'<option value="'+esc(a.key)+'">'+esc(a.name||a.key)+'</option>').join("");
+  sel.value=cur;
+  if(sel.value!==cur){acct="all";sel.value="all";}
+}
+function sortedAccounts(){
+  const m={};(DATA.accounts||[]).forEach(a=>m[a.key]=a);
+  const out=ORDER.filter(k=>m[k]).map(k=>m[k]);
+  (DATA.accounts||[]).forEach(a=>{if(!ORDER.includes(a.key))out.push(a)});
+  return out;
+}
+function setAccount(v){acct=v;render()}
 function setFilter(f){filt=f;document.querySelectorAll(".filters button").forEach(b=>b.classList.toggle("active",b.dataset.f===f));render()}
+
+function sumField(list,f){return list.reduce((s,a)=>s+(Number(a[f])||0),0)}
+
 function render(){
-  const keys=acct==="all"?Object.keys(A):[acct];
-  const eq=keys.reduce((s,k)=>s+A[k].equity,0);
-  const cash=keys.reduce((s,k)=>s+A[k].cash,0);
-  const open=keys.reduce((s,k)=>s+A[k].openCost,0);
-  const real=keys.reduce((s,k)=>s+A[k].realized,0);
-  const start=keys.length*1000;
+  if(!DATA) return;
+  const u=document.getElementById("updated");
+  u.classList.remove("neg");
+  const all=sortedAccounts();
+  const keys=acct==="all"?all:[all.find(a=>a.key===acct)].filter(Boolean);
+  const running=all.filter(a=>a.status==="running").length;
+  u.textContent="Last updated: "+(DATA.updated_at_et||DATA.updatedAt||"unknown")+" · "+running+"/"+all.length+" bots running · runs until "+(DATA.runUntil||"")+" · source: "+source;
+
+  // summary cards
+  let eq,cash,open,real,start,wins,losses,settled,oc,rc;
+  if(acct==="all"&&DATA.totals){
+    const T=DATA.totals;
+    eq=T.equity;cash=T.cash;open=T.open_cost;real=T.realized;start=T.starting_capital||T.startingCapital||7000;
+    wins=T.wins;losses=T.losses;settled=T.settled;oc=T.open_count;rc=T.resting_count;
+  }else{
+    eq=sumField(keys,"equity");cash=sumField(keys,"cash");open=sumField(keys,"open_cost");real=sumField(keys,"realized");
+    start=sumField(keys,"start_bankroll")||keys.length*1000;
+    wins=sumField(keys,"wins");losses=sumField(keys,"losses");settled=sumField(keys,"settled");
+    oc=sumField(keys,"open_count");rc=sumField(keys,"resting_count");
+  }
   const mtm=eq-start;
-  document.getElementById("summary").innerHTML=`<div class="card"><div class="lbl">Equity</div><div class="val ${eq>=start?'pos':'neg'}">${usd(eq)}</div></div><div class="card"><div class="lbl">MTM P&L</div><div class="val ${mtm>=0?'pos':'neg'}">${sgn(mtm)}</div></div><div class="card"><div class="lbl">Realized</div><div class="val ${real>=0?'pos':'neg'}">${sgn(real)}</div></div><div class="card"><div class="lbl">Cash</div><div class="val">${usd(cash)}</div></div><div class="card"><div class="lbl">Open Cost</div><div class="val">${usd(open)}</div></div>`;
-  const curve=A.refined.curve;
+  const roi=start?mtm/start*100:0;
+  document.getElementById("summary").innerHTML=
+    card("Equity",usd(eq),eq>=start?"pos":"neg")+
+    card("MTM P&amp;L",sgn(mtm)+" <span style='font-size:.75rem'>"+pct(roi)+"</span>",mtm>=0?"pos":"neg")+
+    card("Realized",sgn(real),real>=0?"pos":"neg")+
+    card("Cash",usd(cash),"")+
+    card("Open Cost",usd(open),"")+
+    card("Record",wins+"W - "+losses+"L","")+
+    card("Open / Resting",oc+" / "+rc,"");
+
+  // portfolios table
+  document.getElementById("bots").innerHTML=all.map(a=>{
+    if(a.status==="read_error") return '<tr><td>'+esc(a.name)+'</td><td colspan="12" class="neg">read error: '+esc(a.error)+'</td></tr>';
+    const dot='<span class="dot '+(a.status==="running"?"on":"off")+'"></span>';
+    return '<tr class="clickable" onclick="pick(\''+esc(a.key)+'\')"><td>'+esc(a.name||a.key)+'</td><td>'+dot+esc(a.status)+'</td><td>'+usd(a.equity)+'</td>'+
+      '<td class="'+cls(a.mtm_pnl)+'">'+sgn(a.mtm_pnl)+'</td><td class="'+cls(a.mtm_roi_pct)+'">'+pct(a.mtm_roi_pct)+'</td><td>'+usd(a.cash)+'</td><td>'+usd(a.open_cost)+'</td>'+
+      '<td class="'+cls(a.realized)+'">'+sgn(a.realized)+'</td><td>'+a.wins+'-'+a.losses+'</td><td>'+a.settled+'</td><td>'+a.open_count+'</td><td>'+a.resting_count+'</td><td>'+esc(a.last_cycle_et||"")+'</td></tr>';
+  }).join("");
+
+  drawChart(keys,all);
+
+  // open positions
+  let ops=[];keys.forEach(a=>(a.open_positions||[]).forEach(p=>ops.push(Object.assign({bot:shortName(a)},p))));
+  document.getElementById("openTitle").textContent="Open Positions ("+ops.length+")";
+  document.getElementById("open").innerHTML=ops.length?ops.map(p=>'<tr><td>'+esc(p.bot)+'</td><td>'+esc(p.opened_et)+'</td><td>'+link(p.title||p.ticker,p.url)+'</td><td>'+esc(p.side)+'</td><td>'+esc(p.contracts)+'</td><td>'+px(p.entry_price)+'</td><td>'+usd(p.cost)+'</td><td>'+px(p.mark_bid)+'</td><td>'+usd(p.mark_value)+'</td><td class="'+cls(p.unrealized)+'">'+sgn(p.unrealized)+'</td></tr>').join(""):empty(10,"No open positions");
+
+  // resting orders
+  let ros=[];keys.forEach(a=>(a.resting_orders||[]).forEach(o=>ros.push(Object.assign({bot:shortName(a)},o))));
+  document.getElementById("restTitle").textContent="Resting Orders ("+ros.length+")";
+  document.getElementById("resting").innerHTML=ros.length?ros.map(o=>'<tr><td>'+esc(o.bot)+'</td><td>'+esc(o.placed_et)+'</td><td>'+(o.kind==="take_profit"?"take-profit sell":"entry bid")+'</td><td>'+link(o.title||o.ticker,o.url)+'</td><td>'+esc(o.side)+'</td><td>'+esc(o.contracts==null?"":o.contracts)+'</td><td>'+px(o.limit_price)+'</td><td>'+usd(o.cost_est)+'</td><td>'+(o.queue_ahead==null?"":Math.round(o.queue_ahead))+'</td></tr>').join(""):empty(9,"No resting orders");
+
+  // recent settled
+  let tr=[];keys.forEach(a=>(a.recent_settled||[]).forEach(x=>tr.push(Object.assign({bot:shortName(a)},x))));
+  tr.sort((a,b)=>String(b.settled_utc||"").localeCompare(String(a.settled_utc||"")));
+  const totalClosed=tr.length;
+  if(filt==="wins") tr=tr.filter(x=>x.pnl>0);
+  if(filt==="losses") tr=tr.filter(x=>x.pnl!=null&&x.pnl<=0);
+  document.getElementById("trades").innerHTML=tr.length?tr.map(x=>'<tr><td>'+esc(x.bot)+'</td><td>'+esc(x.settled_et)+'</td><td>'+link(x.title||x.ticker,x.url)+'</td><td>'+esc(x.side)+'</td><td>'+esc(x.contracts)+'</td><td>'+px(x.entry_price)+'</td><td>'+px(x.exit_price)+'</td><td>'+usd(x.cost)+'</td><td class="'+cls(x.pnl)+'">'+sgn(x.pnl)+'</td><td>'+esc(x.status)+'</td></tr>').join(""):empty(10,"No settled trades");
+  const pnl=tr.reduce((s,x)=>s+(x.pnl||0),0);
+  const cost=tr.reduce((s,x)=>s+(x.cost||0),0);
+  document.getElementById("totals").innerHTML='<span>Shown <b>'+tr.length+'</b> of '+totalClosed+' recent closed</span><span>Cost <b>'+usd(cost)+'</b></span><span>P&amp;L <b class="'+cls(pnl)+'">'+sgn(pnl)+'</b></span>';
+  document.getElementById("note").textContent="Recent settled / exited trades (latest "+15+" per bot). Settled total for selection: "+settled+".";
+}
+function pick(k){acct=k;document.getElementById("acct").value=k;render();window.scrollTo({top:0,behavior:"smooth"})}
+function card(l,v,c){return '<div class="card"><div class="lbl">'+l+'</div><div class="val '+c+'">'+v+'</div></div>'}
+function empty(n,msg){return '<tr><td colspan="'+n+'" style="text-align:center;color:#8b93a7;padding:16px">'+msg+'</td></tr>'}
+
+function drawChart(keys,all){
   const svg=document.getElementById("chart");
   const title=document.getElementById("chartTitle");
-  if(acct==="all"||acct==="refined"){title.textContent="Equity Curve — Refined (static snapshot)";const min=Math.min(...curve)-8,max=Math.max(...curve)+8;const pts=curve.map((v,i)=>`${20+(i/(curve.length-1))*760},${130-((v-min)/(max-min))*110}`).join(" ");svg.innerHTML=`<polyline fill="none" stroke="#4f8cff" stroke-width="2" points="${pts}"/>`;}else{title.textContent="Equity Curve — not available";svg.innerHTML=`<text x="400" y="75" text-anchor="middle" fill="#8b93a7" font-size="13">No curve for this account</text>`;}
-  let trades=[];
-  if(acct==="all") trades=[...(T.refined||[]),...(T.consensus||[]),...(T.weather||[])];
-  else trades=T[acct]||[];
-  if(filt==="wins") trades=trades.filter(x=>x.pnl!=null&&x.pnl>0);
-  if(filt==="losses") trades=trades.filter(x=>x.pnl!=null&&x.pnl<=0);
-  if(filt==="open") trades=trades.filter(x=>x.st==="open"||x.pnl==null);
-  document.getElementById("trades").innerHTML=trades.length?trades.map(x=>`<tr><td>${x.t}</td><td>${x.m}</td><td>${x.s}</td><td>${x.q}</td><td>${usd(x.p)}</td><td>${usd(x.f)}</td><td>${usd(x.c)}</td><td class="${x.pnl>0?'pos':x.pnl<0?'neg':''}">${x.pnl==null?"":sgn(x.pnl)}</td><td>${x.st}</td></tr>`).join(""):`<tr><td colspan="9" style="text-align:center;color:#8b93a7;padding:16px">No trades</td></tr>`;
-  const pnl=trades.reduce((s,x)=>s+(x.pnl||0),0);
-  const fees=trades.reduce((s,x)=>s+(x.f||0),0);
-  const cost=trades.reduce((s,x)=>s+(x.c||0),0);
-  document.getElementById("totals").innerHTML=`<span>Trades <b>${trades.length}</b></span><span>Fees <b>${usd(fees)}</b></span><span>Cost <b>${usd(cost)}</b></span><span>P&L <b class="${pnl>=0?'pos':'neg'}">${sgn(pnl)}</b></span>`;
-  document.getElementById("note").textContent=acct==="refined"||acct==="all"?"Static trade list (Refined sample + open positions). Live bot data is not connected to this page.":"Open positions only for this account.";
+  let curve=[],label="";
+  if(acct==="all"){
+    // combine per-bot curves by index alignment on each bot's own timestamps is imperfect; show Refined control + selected detail instead
+    const ref=all.find(a=>a.key==="refined");
+    curve=(ref&&ref.equity_curve)||[]; label="Equity Curve — Refined (Control)";
+  }else{
+    curve=keys[0]&&keys[0].equity_curve||[]; label="Equity Curve — "+(keys[0]?shortName(keys[0]):"");
+  }
+  const vals=curve.map(p=>Number(p.v)).filter(v=>!isNaN(v));
+  if(vals.length<2){title.textContent=label;svg.innerHTML='<text x="400" y="75" text-anchor="middle" fill="#8b93a7" font-size="13">No curve yet</text>';return}
+  title.textContent=label+" ("+curve[0].t+" → "+curve[curve.length-1].t+")";
+  const start=acct==="all"?1000:(keys[0]&&keys[0].start_bankroll)||1000;
+  const min=Math.min(...vals,start)-5,max=Math.max(...vals,start)+5;
+  const X=i=>20+(i/(vals.length-1))*760, Y=v=>130-((v-min)/(max-min))*110;
+  const pts=vals.map((v,i)=>X(i).toFixed(1)+","+Y(v).toFixed(1)).join(" ");
+  const up=vals[vals.length-1]>=start;
+  svg.innerHTML='<line x1="20" x2="780" y1="'+Y(start).toFixed(1)+'" y2="'+Y(start).toFixed(1)+'" stroke="#2a3142" stroke-dasharray="4 4"/>'+
+    '<polyline fill="none" stroke="'+(up?"#34d399":"#f87171")+'" stroke-width="2" points="'+pts+'"/>'+
+    '<text x="24" y="'+(Y(start)-4).toFixed(1)+'" fill="#8b93a7" font-size="10">start $'+start.toFixed(0)+'</text>'+
+    '<text x="776" y="'+(Y(vals[vals.length-1])-6).toFixed(1)+'" text-anchor="end" fill="#f2f4f8" font-size="11">$'+vals[vals.length-1].toFixed(2)+'</text>';
 }
-render();
+
+load(false);
+setInterval(()=>load(false),300000);
 </script>
 </body>
 </html>

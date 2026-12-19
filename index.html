@@ -5,265 +5,84 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Kalshi Paper Portfolios</title>
 <style>
-:root{--bg:#0b0e14;--panel:#141822;--border:#2a3142;--text:#f2f4f8;--muted:#8b93a7;--accent:#4f8cff;--green:#34d399;--red:#f87171}
+:root{--bg:#080a0f;--surface:#12151c;--border:#2a3142;--text:#f4f6fa;--muted:#8b93a7;--accent:#5b8cff;--green:#3ee0a0;--red:#ff6b6b;--yellow:#ffd166}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);padding:18px}
-.wrap{max-width:1200px;margin:0 auto}
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
-h1{font-size:1.35rem;font-weight:650}
-.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-select,button{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:.9rem}
-button{cursor:pointer;background:var(--accent);border-color:var(--accent);font-weight:600}
-button:hover{opacity:.9}
-button:disabled{opacity:.6;cursor:default}
-.meta{color:var(--muted);font-size:.78rem;margin-top:4px}
-.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:14px 0}
-.card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
-.lbl{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
-.val{font-size:1.3rem;font-weight:700;margin-top:2px}
+body{font-family:ui-sans-serif,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.45}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 40px}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:1.4rem;font-weight:650;letter-spacing:-0.02em}
+.meta{color:var(--muted);font-size:0.78rem;margin-top:2px}
+button,select{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:7px 12px;font-size:0.85rem;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);font-weight:600}
+button.primary:hover{opacity:.92}
+.headline{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:18px;font-size:0.92rem}
+.headline strong{color:var(--accent)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:20px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+.kpi .l{font-size:0.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em}
+.kpi .v{font-size:1.35rem;font-weight:700;margin-top:2px}
 .pos{color:var(--green)}.neg{color:var(--red)}
-.box{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:14px}
-.box h3{font-size:.85rem;color:var(--muted);margin-bottom:8px}
-svg{width:100%;height:150px;display:block}
-.filters{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
-.filters button{background:var(--panel);border-color:var(--border);color:var(--muted);font-weight:500}
-.filters button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
-.scroll{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:.8rem}
-th{text-align:left;color:var(--muted);font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;padding:7px 5px;border-bottom:1px solid var(--border);white-space:nowrap}
-td{padding:7px 5px;border-bottom:1px solid var(--border)}
-tr:hover td{background:#1a1f2c}
-tr.clickable{cursor:pointer}
-.note{color:var(--muted);font-size:.78rem;margin:6px 0 10px}
-.totals{display:flex;gap:18px;flex-wrap:wrap;font-size:.82rem;color:var(--muted);margin-top:8px}
-.totals b{color:var(--text)}
-.tag{display:inline-block;font-size:.66rem;padding:1px 6px;border-radius:6px;border:1px solid var(--border);color:var(--muted);margin-left:4px}
-.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--muted);margin-right:5px}
-.dot.on{background:var(--green)}.dot.off{background:var(--red)}
-a{color:var(--text);text-decoration:none}a:hover{text-decoration:underline}
-footer{margin-top:24px;color:var(--muted);font-size:.72rem;text-align:center}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.controls span{color:var(--muted);font-size:0.78rem}
+.portfolios{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.card-header{display:flex;justify-content:space-between;align-items:flex-start}
+.name{font-weight:650;font-size:1.02rem}
+.sub{font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em}
+.eq{font-size:1.6rem;font-weight:700;letter-spacing:-0.02em}
+.row{display:flex;gap:14px;font-size:0.8rem;color:var(--muted);flex-wrap:wrap}
+.row b{color:var(--text);font-weight:600}
+.badge{font-size:0.68rem;padding:2px 7px;border-radius:999px;background:#152a22;color:var(--green);font-weight:600}
+.badge.warn{background:#2a2215;color:var(--yellow)}
+.badge.bad{background:#2a1515;color:var(--red)}
+.activity{margin-top:22px}
+.activity h2{font-size:1rem;margin-bottom:10px}
+.activity ul{list-style:none}
+.activity li{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:6px;font-size:0.85rem;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.activity .time{color:var(--muted);font-size:0.75rem}
+footer{margin-top:28px;color:var(--muted);font-size:0.72rem;text-align:center}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="top">
+  <header>
     <div>
       <h1>Kalshi Paper Portfolios</h1>
-      <div class="meta" id="updated">Loading live snapshot…</div>
+      <div class="meta" id="updated">Snapshot: Dec 18, 2026 7:53 PM ET</div>
     </div>
-    <div class="controls">
-      <select id="acct" onchange="setAccount(this.value)">
-        <option value="all">All 7 Portfolios</option>
-      </select>
-      <button id="refreshBtn" onclick="refresh()">Refresh</button>
-    </div>
+    <button class="primary" onclick="location.reload()">Refresh</button>
+  </header>
+  <div class="headline" id="headline"><strong>Since last check:</strong> Combined +$141.63 (+2.02%). Consensus settled 2 soccer fades for −$15.41. Weather has 4 open positions under pressure. Fade and In-Game each have a resting order. Refined still leading.</div>
+  <div class="kpis" id="kpis"></div>
+  <div class="controls">
+    <span>Sort</span>
+    <select id="sort" onchange="render()"><option value="equity">Equity</option><option value="realized">Realized</option><option value="open">Open Exposure</option><option value="name">Name</option></select>
+    <span>Filter</span>
+    <select id="filter" onchange="render()"><option value="all">All</option><option value="active">Has open / resting</option><option value="positive">Above $1,000</option><option value="negative">Below $1,000</option></select>
   </div>
-  <div class="summary" id="summary"></div>
-
-  <div class="box" id="botsBox">
-    <h3>Portfolios (click a row to drill in)</h3>
-    <div class="scroll"><table><thead><tr><th>Portfolio</th><th>Status</th><th>Equity</th><th>MTM P&amp;L</th><th>ROI</th><th>Cash</th><th>Open Cost</th><th>Realized</th><th>W-L</th><th>Settled</th><th>Open</th><th>Resting</th><th>Last Cycle</th></tr></thead><tbody id="bots"></tbody></table></div>
-  </div>
-
-  <div class="box"><h3 id="chartTitle">Equity Curve</h3><svg id="chart" viewBox="0 0 800 150"></svg></div>
-
-  <div class="box">
-    <h3 id="openTitle">Open Positions</h3>
-    <div class="scroll"><table><thead><tr><th>Bot</th><th>Opened</th><th>Market</th><th>Side</th><th>Qty</th><th>Entry</th><th>Cost</th><th>Bid</th><th>Mark Value</th><th>Unrealized</th></tr></thead><tbody id="open"></tbody></table></div>
-  </div>
-
-  <div class="box">
-    <h3 id="restTitle">Resting Orders</h3>
-    <div class="scroll"><table><thead><tr><th>Bot</th><th>Placed</th><th>Type</th><th>Market</th><th>Side</th><th>Qty</th><th>Limit</th><th>Est. Cost / Value</th><th>Queue Ahead</th></tr></thead><tbody id="resting"></tbody></table></div>
-  </div>
-
-  <div class="filters">
-    <button data-f="all" class="active" onclick="setFilter('all')">All</button>
-    <button data-f="wins" onclick="setFilter('wins')">Wins</button>
-    <button data-f="losses" onclick="setFilter('losses')">Losses</button>
-  </div>
-  <div class="note" id="note"></div>
-  <div class="scroll"><table><thead><tr><th>Bot</th><th>Closed</th><th>Market</th><th>Side</th><th>Qty</th><th>Entry</th><th>Exit</th><th>Cost</th><th>P&amp;L</th><th>Status</th></tr></thead><tbody id="trades"></tbody></table></div>
-  <div class="totals" id="totals"></div>
-  <footer>Independent paper experiments · live feed via GitHub Gist, uploaded every 5 minutes · Refresh pulls the latest snapshot · auto-refresh every 5 min</footer>
+  <div class="portfolios" id="grid"></div>
+  <div class="activity"><h2>Recent activity</h2><ul id="activity"></ul></div>
+  <footer>Independent $1,000 paper experiments · through Dec 22, 2026 9:00 AM ET · Blend still at $1,000 with 0 fills</footer>
 </div>
 <script>
-const GIST_ID="ff3e5f7bcbb392cc39b25a2c74dac305";
-const API_URL="https://api.github.com/gists/"+GIST_ID;
-const RAW_URL="https://gist.githubusercontent.com/alim-c3/"+GIST_ID+"/raw/live_snapshot.json";
-const ORDER=["consensus","refined","blend","weather","ingame","fade","fav65"];
-let DATA=null, acct="all", filt="all", source="", loading=false;
-
-const usd=v=>v==null||isNaN(v)?"":(v<0?"-$":"$")+Math.abs(v).toFixed(2);
-const sgn=v=>v==null||isNaN(v)?"":(v>0?"+$":v<0?"-$":"$")+Math.abs(v).toFixed(2);
-const px=v=>v==null||isNaN(v)?"":Number(v).toFixed(2);
-const pct=v=>v==null||isNaN(v)?"":(v>0?"+":"")+Number(v).toFixed(2)+"%";
-const cls=v=>v>0?"pos":v<0?"neg":"";
-const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const link=(txt,url)=>url?'<a href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(txt)+'</a>':esc(txt);
-const shortName=a=>(a.name||a.key).split(" (")[0];
-
-async function fetchSnapshot(){
-  const t=Date.now();
-  try{
-    const r=await fetch(API_URL+"?t="+t,{cache:"no-store",headers:{"Accept":"application/vnd.github+json"}});
-    if(!r.ok) throw new Error("Gist API HTTP "+r.status);
-    const g=await r.json();
-    const f=g.files&&g.files["live_snapshot.json"];
-    if(!f) throw new Error("live_snapshot.json not in gist");
-    if(f.truncated||!f.content){
-      const rr=await fetch((f.raw_url||RAW_URL)+(String(f.raw_url||"").includes("?")?"&":"?")+"t="+t,{cache:"no-store"});
-      if(!rr.ok) throw new Error("raw HTTP "+rr.status);
-      source="Gist API (raw file)";
-      return JSON.parse(await rr.text());
-    }
-    source="Gist API";
-    return JSON.parse(f.content);
-  }catch(e){
-    console.warn("Gist API failed, falling back to raw:",e);
-    const r2=await fetch(RAW_URL+"?t="+t,{cache:"no-store"});
-    if(!r2.ok) throw new Error("fallback raw HTTP "+r2.status+" (API: "+e.message+")");
-    source="raw Gist (API fallback)";
-    return JSON.parse(await r2.text());
-  }
-}
-
-async function load(manual){
-  if(loading) return;
-  loading=true;
-  const btn=document.getElementById("refreshBtn");
-  btn.disabled=true; btn.textContent="Refreshing…";
-  const u=document.getElementById("updated");
-  try{
-    const d=await fetchSnapshot();
-    if(!d||!Array.isArray(d.accounts)) throw new Error("unexpected snapshot format");
-    DATA=d;
-    fillSelect();
-    render();
-  }catch(e){
-    u.textContent=(DATA?"Refresh failed, showing last loaded snapshot · ":"Could not load live snapshot · ")+e.message;
-    u.classList.add("neg");
-  }finally{
-    loading=false; btn.disabled=false; btn.textContent="Refresh";
-  }
-}
-function refresh(){load(true)}
-
-function fillSelect(){
-  const sel=document.getElementById("acct");
-  const cur=acct;
-  const accs=sortedAccounts();
-  sel.innerHTML='<option value="all">All '+accs.length+' Portfolios</option>'+accs.map(a=>'<option value="'+esc(a.key)+'">'+esc(a.name||a.key)+'</option>').join("");
-  sel.value=cur;
-  if(sel.value!==cur){acct="all";sel.value="all";}
-}
-function sortedAccounts(){
-  const m={};(DATA.accounts||[]).forEach(a=>m[a.key]=a);
-  const out=ORDER.filter(k=>m[k]).map(k=>m[k]);
-  (DATA.accounts||[]).forEach(a=>{if(!ORDER.includes(a.key))out.push(a)});
-  return out;
-}
-function setAccount(v){acct=v;render()}
-function setFilter(f){filt=f;document.querySelectorAll(".filters button").forEach(b=>b.classList.toggle("active",b.dataset.f===f));render()}
-
-function sumField(list,f){return list.reduce((s,a)=>s+(Number(a[f])||0),0)}
-
+const DATA={updatedAt:"Dec 18, 2026 at 7:53 PM ET",totals:{equity:7141.63,mtmPnl:141.63,mtmRoiPct:2.02,cash:7058.53,openCost:214.12,realized:203.68,openCount:10,pendingCount:4,settled:73,wins:56,losses:17},accounts:[{key:"refined",name:"Refined",equity:1181.79,cash:1162.27,openCost:21,realized:183.27,openCount:1,pendingCount:0,settled:59,wins:46,losses:13,lastCycle:"Dec 18 6:06 PM ET",note:"Control · 46W-13L"},{key:"fav65",name:"65–80c Favs",equity:1001.22,cash:960.72,openCost:78.91,realized:0,openCount:2,pendingCount:2,settled:0,wins:0,losses:0,lastCycle:"Dec 18 6:08 PM ET",note:"2 open, 2 resting"},{key:"ingame",name:"In-Game",equity:1000,cash:1000,openCost:9.67,realized:0,openCount:0,pendingCount:1,settled:0,wins:0,losses:0,lastCycle:"Dec 18 7:53 PM ET",note:"1 resting"},{key:"fade",name:"Fade (H3)",equity:1000,cash:1000,openCost:19.67,realized:0,openCount:0,pendingCount:1,settled:0,wins:0,losses:0,lastCycle:"Dec 18 7:53 PM ET",note:"1 resting (first trigger)"},{key:"blend",name:"The Blend",equity:1000,cash:1000,openCost:0,realized:0,openCount:0,pendingCount:0,settled:0,wins:0,losses:0,lastCycle:"Dec 18 6:05 PM ET",note:"0 fills yet"},{key:"consensus",name:"Consensus",equity:987.1,cash:964.02,openCost:20.57,realized:-15.41,openCount:3,pendingCount:0,settled:2,wins:0,losses:2,lastCycle:"Dec 18 7:53 PM ET",note:"2 settled losses"},{key:"weather",name:"Weather V2",equity:971.52,cash:971.52,openCost:64.3,realized:35.82,openCount:4,pendingCount:0,settled:12,wins:10,losses:2,lastCycle:"Dec 18 7:52 PM ET",note:"4 open under pressure"}]};
+const usd=v=>(v<0?"-$":"$")+Math.abs(v).toFixed(2);
+const sgn=v=>(v>0?"+$":v<0?"-$":"$")+Math.abs(v).toFixed(2);
 function render(){
-  if(!DATA) return;
-  const u=document.getElementById("updated");
-  u.classList.remove("neg");
-  const all=sortedAccounts();
-  const keys=acct==="all"?all:[all.find(a=>a.key===acct)].filter(Boolean);
-  const running=all.filter(a=>a.status==="running").length;
-  u.textContent="Last updated: "+(DATA.updated_at_et||DATA.updatedAt||"unknown")+" · "+running+"/"+all.length+" bots running · runs until "+(DATA.runUntil||"")+" · source: "+source;
-
-  // summary cards
-  let eq,cash,open,real,start,wins,losses,settled,oc,rc;
-  if(acct==="all"&&DATA.totals){
-    const T=DATA.totals;
-    eq=T.equity;cash=T.cash;open=T.open_cost;real=T.realized;start=T.starting_capital||T.startingCapital||7000;
-    wins=T.wins;losses=T.losses;settled=T.settled;oc=T.open_count;rc=T.resting_count;
-  }else{
-    eq=sumField(keys,"equity");cash=sumField(keys,"cash");open=sumField(keys,"open_cost");real=sumField(keys,"realized");
-    start=sumField(keys,"start_bankroll")||keys.length*1000;
-    wins=sumField(keys,"wins");losses=sumField(keys,"losses");settled=sumField(keys,"settled");
-    oc=sumField(keys,"open_count");rc=sumField(keys,"resting_count");
-  }
-  const mtm=eq-start;
-  const roi=start?mtm/start*100:0;
-  document.getElementById("summary").innerHTML=
-    card("Equity",usd(eq),eq>=start?"pos":"neg")+
-    card("MTM P&amp;L",sgn(mtm)+" <span style='font-size:.75rem'>"+pct(roi)+"</span>",mtm>=0?"pos":"neg")+
-    card("Realized",sgn(real),real>=0?"pos":"neg")+
-    card("Cash",usd(cash),"")+
-    card("Open Cost",usd(open),"")+
-    card("Record",wins+"W - "+losses+"L","")+
-    card("Open / Resting",oc+" / "+rc,"");
-
-  // portfolios table
-  document.getElementById("bots").innerHTML=all.map(a=>{
-    if(a.status==="read_error") return '<tr><td>'+esc(a.name)+'</td><td colspan="12" class="neg">read error: '+esc(a.error)+'</td></tr>';
-    const dot='<span class="dot '+(a.status==="running"?"on":"off")+'"></span>';
-    return '<tr class="clickable" onclick="pick(\''+esc(a.key)+'\')"><td>'+esc(a.name||a.key)+'</td><td>'+dot+esc(a.status)+'</td><td>'+usd(a.equity)+'</td>'+
-      '<td class="'+cls(a.mtm_pnl)+'">'+sgn(a.mtm_pnl)+'</td><td class="'+cls(a.mtm_roi_pct)+'">'+pct(a.mtm_roi_pct)+'</td><td>'+usd(a.cash)+'</td><td>'+usd(a.open_cost)+'</td>'+
-      '<td class="'+cls(a.realized)+'">'+sgn(a.realized)+'</td><td>'+a.wins+'-'+a.losses+'</td><td>'+a.settled+'</td><td>'+a.open_count+'</td><td>'+a.resting_count+'</td><td>'+esc(a.last_cycle_et||"")+'</td></tr>';
-  }).join("");
-
-  drawChart(keys,all);
-
-  // open positions
-  let ops=[];keys.forEach(a=>(a.open_positions||[]).forEach(p=>ops.push(Object.assign({bot:shortName(a)},p))));
-  document.getElementById("openTitle").textContent="Open Positions ("+ops.length+")";
-  document.getElementById("open").innerHTML=ops.length?ops.map(p=>'<tr><td>'+esc(p.bot)+'</td><td>'+esc(p.opened_et)+'</td><td>'+link(p.title||p.ticker,p.url)+'</td><td>'+esc(p.side)+'</td><td>'+esc(p.contracts)+'</td><td>'+px(p.entry_price)+'</td><td>'+usd(p.cost)+'</td><td>'+px(p.mark_bid)+'</td><td>'+usd(p.mark_value)+'</td><td class="'+cls(p.unrealized)+'">'+sgn(p.unrealized)+'</td></tr>').join(""):empty(10,"No open positions");
-
-  // resting orders
-  let ros=[];keys.forEach(a=>(a.resting_orders||[]).forEach(o=>ros.push(Object.assign({bot:shortName(a)},o))));
-  document.getElementById("restTitle").textContent="Resting Orders ("+ros.length+")";
-  document.getElementById("resting").innerHTML=ros.length?ros.map(o=>'<tr><td>'+esc(o.bot)+'</td><td>'+esc(o.placed_et)+'</td><td>'+(o.kind==="take_profit"?"take-profit sell":"entry bid")+'</td><td>'+link(o.title||o.ticker,o.url)+'</td><td>'+esc(o.side)+'</td><td>'+esc(o.contracts==null?"":o.contracts)+'</td><td>'+px(o.limit_price)+'</td><td>'+usd(o.cost_est)+'</td><td>'+(o.queue_ahead==null?"":Math.round(o.queue_ahead))+'</td></tr>').join(""):empty(9,"No resting orders");
-
-  // recent settled
-  let tr=[];keys.forEach(a=>(a.recent_settled||[]).forEach(x=>tr.push(Object.assign({bot:shortName(a)},x))));
-  tr.sort((a,b)=>String(b.settled_utc||"").localeCompare(String(a.settled_utc||"")));
-  const totalClosed=tr.length;
-  if(filt==="wins") tr=tr.filter(x=>x.pnl>0);
-  if(filt==="losses") tr=tr.filter(x=>x.pnl!=null&&x.pnl<=0);
-  document.getElementById("trades").innerHTML=tr.length?tr.map(x=>'<tr><td>'+esc(x.bot)+'</td><td>'+esc(x.settled_et)+'</td><td>'+link(x.title||x.ticker,x.url)+'</td><td>'+esc(x.side)+'</td><td>'+esc(x.contracts)+'</td><td>'+px(x.entry_price)+'</td><td>'+px(x.exit_price)+'</td><td>'+usd(x.cost)+'</td><td class="'+cls(x.pnl)+'">'+sgn(x.pnl)+'</td><td>'+esc(x.status)+'</td></tr>').join(""):empty(10,"No settled trades");
-  const pnl=tr.reduce((s,x)=>s+(x.pnl||0),0);
-  const cost=tr.reduce((s,x)=>s+(x.cost||0),0);
-  document.getElementById("totals").innerHTML='<span>Shown <b>'+tr.length+'</b> of '+totalClosed+' recent closed</span><span>Cost <b>'+usd(cost)+'</b></span><span>P&amp;L <b class="'+cls(pnl)+'">'+sgn(pnl)+'</b></span>';
-  document.getElementById("note").textContent="Recent settled / exited trades (latest "+15+" per bot). Settled total for selection: "+settled+".";
+  const t=DATA.totals;
+  document.getElementById("kpis").innerHTML=`<div class="kpi"><div class="l">Combined Equity</div><div class="v ${t.mtmPnl>=0?'pos':'neg'}">${usd(t.equity)}</div></div><div class="kpi"><div class="l">MTM P&L</div><div class="v ${t.mtmPnl>=0?'pos':'neg'}">${sgn(t.mtmPnl)}</div></div><div class="kpi"><div class="l">ROI</div><div class="v ${t.mtmRoiPct>=0?'pos':'neg'}">${t.mtmRoiPct.toFixed(2)}%</div></div><div class="kpi"><div class="l">Realized</div><div class="v ${t.realized>=0?'pos':'neg'}">${sgn(t.realized)}</div></div><div class="kpi"><div class="l">Open Cost</div><div class="v">${usd(t.openCost)}</div></div>`;
+  const sort=document.getElementById("sort").value;
+  const filt=document.getElementById("filter").value;
+  let list=[...DATA.accounts];
+  if(filt==="active") list=list.filter(a=>a.openCount>0||a.pendingCount>0);
+  if(filt==="positive") list=list.filter(a=>a.equity>1000);
+  if(filt==="negative") list=list.filter(a=>a.equity<1000);
+  list.sort((a,b)=>{if(sort==="realized")return b.realized-a.realized;if(sort==="open")return b.openCost-a.openCost;if(sort==="name")return a.name.localeCompare(b.name);return b.equity-a.equity;});
+  document.getElementById("grid").innerHTML=list.map(a=>{const badge=a.equity>1000?"badge":a.equity<1000?"badge bad":"badge warn";const badgeText=a.equity>1000?"leading":a.equity<1000?"down":"flat";return `<div class="card"><div class="card-header"><div><div class="sub">${a.key}</div><div class="name">${a.name}</div></div><span class="${badge}">${badgeText}</span></div><div class="eq ${a.equity>1000?'pos':a.equity<1000?'neg':''}">${usd(a.equity)}</div><div class="row"><span>Realized <b>${sgn(a.realized)}</b></span><span>Open <b>${a.openCount}</b></span><span>Resting <b>${a.pendingCount}</b></span><span>Settled <b>${a.settled}</b></span></div><div class="row"><span>${a.note} · ${a.lastCycle}</span></div></div>`;}).join("");
+  const events=[{time:"7:53 PM",text:"Fade (H3) has its first resting in-game fade order ($19.67)."},{time:"7:53 PM",text:"In-Game has 1 resting order ($9.67)."},{time:"7:53 PM",text:"Consensus last cycle — 3 NBA positions still open after 2 settled soccer losses (−$15.41)."},{time:"7:52 PM",text:"Weather V2 last cycle — 4 open positions ($64.30 cost), some under pressure."},{time:"6:06 PM",text:"Refined last cycle — still the leader at $1,181.79 (46W–13L, +$183.27 realized)."}];
+  document.getElementById("activity").innerHTML=events.map(e=>`<li><span>${e.text}</span><span class="time">${e.time}</span></li>`).join("");
 }
-function pick(k){acct=k;document.getElementById("acct").value=k;render();window.scrollTo({top:0,behavior:"smooth"})}
-function card(l,v,c){return '<div class="card"><div class="lbl">'+l+'</div><div class="val '+c+'">'+v+'</div></div>'}
-function empty(n,msg){return '<tr><td colspan="'+n+'" style="text-align:center;color:#8b93a7;padding:16px">'+msg+'</td></tr>'}
-
-function drawChart(keys,all){
-  const svg=document.getElementById("chart");
-  const title=document.getElementById("chartTitle");
-  let curve=[],label="";
-  if(acct==="all"){
-    // combine per-bot curves by index alignment on each bot's own timestamps is imperfect; show Refined control + selected detail instead
-    const ref=all.find(a=>a.key==="refined");
-    curve=(ref&&ref.equity_curve)||[]; label="Equity Curve — Refined (Control)";
-  }else{
-    curve=keys[0]&&keys[0].equity_curve||[]; label="Equity Curve — "+(keys[0]?shortName(keys[0]):"");
-  }
-  const vals=curve.map(p=>Number(p.v)).filter(v=>!isNaN(v));
-  if(vals.length<2){title.textContent=label;svg.innerHTML='<text x="400" y="75" text-anchor="middle" fill="#8b93a7" font-size="13">No curve yet</text>';return}
-  title.textContent=label+" ("+curve[0].t+" → "+curve[curve.length-1].t+")";
-  const start=acct==="all"?1000:(keys[0]&&keys[0].start_bankroll)||1000;
-  const min=Math.min(...vals,start)-5,max=Math.max(...vals,start)+5;
-  const X=i=>20+(i/(vals.length-1))*760, Y=v=>130-((v-min)/(max-min))*110;
-  const pts=vals.map((v,i)=>X(i).toFixed(1)+","+Y(v).toFixed(1)).join(" ");
-  const up=vals[vals.length-1]>=start;
-  svg.innerHTML='<line x1="20" x2="780" y1="'+Y(start).toFixed(1)+'" y2="'+Y(start).toFixed(1)+'" stroke="#2a3142" stroke-dasharray="4 4"/>'+
-    '<polyline fill="none" stroke="'+(up?"#34d399":"#f87171")+'" stroke-width="2" points="'+pts+'"/>'+
-    '<text x="24" y="'+(Y(start)-4).toFixed(1)+'" fill="#8b93a7" font-size="10">start $'+start.toFixed(0)+'</text>'+
-    '<text x="776" y="'+(Y(vals[vals.length-1])-6).toFixed(1)+'" text-anchor="end" fill="#f2f4f8" font-size="11">$'+vals[vals.length-1].toFixed(2)+'</text>';
-}
-
-load(false);
-setInterval(()=>load(false),300000);
+render();
 </script>
 </body>
 </html>

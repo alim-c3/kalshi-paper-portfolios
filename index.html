@@ -3,85 +3,77 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Kalshi Paper Portfolios</title>
+<title>Kalshi Paper Accounts</title>
 <style>
-:root{--bg:#080a0f;--surface:#12151c;--border:#2a3142;--text:#f4f6fa;--muted:#8b93a7;--accent:#5b8cff;--green:#3ee0a0;--red:#ff6b6b;--yellow:#ffd166}
+:root{--bg:#f7f8fa;--surface:#ffffff;--border:#e2e6ed;--text:#1a1d24;--muted:#6b7280;--accent:#00a86b;--green:#00a86b;--red:#e53935}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:ui-sans-serif,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.45}
-.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 40px}
-header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:18px}
-h1{font-size:1.4rem;font-weight:650;letter-spacing:-0.02em}
-.meta{color:var(--muted);font-size:0.78rem;margin-top:2px}
-button,select{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:7px 12px;font-size:0.85rem;cursor:pointer}
-button.primary{background:var(--accent);border-color:var(--accent);font-weight:600}
-button.primary:hover{opacity:.92}
-.headline{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:18px;font-size:0.92rem}
-.headline strong{color:var(--accent)}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:20px}
-.kpi{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
-.kpi .l{font-size:0.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em}
-.kpi .v{font-size:1.35rem;font-weight:700;margin-top:2px}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+.wrap{max-width:1080px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+h1{font-size:1.25rem;font-weight:600}
+.meta{color:var(--muted);font-size:0.78rem}
+button{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 14px;font-size:0.85rem;cursor:pointer}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+.accounts{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+.accounts button{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:20px;padding:6px 14px;font-size:0.82rem}
+.accounts button.active{background:#e8f5e9;border-color:var(--accent);color:var(--accent);font-weight:600}
+.equity-block{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px 22px;margin-bottom:14px}
+.equity-block .label{font-size:0.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em}
+.equity-block .big{font-size:2.4rem;font-weight:700;letter-spacing:-0.02em;margin:4px 0}
+.equity-block .change{font-size:0.95rem;font-weight:600}
 .pos{color:var(--green)}.neg{color:var(--red)}
-.controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
-.controls span{color:var(--muted);font-size:0.78rem}
-.portfolios{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
-.card-header{display:flex;justify-content:space-between;align-items:flex-start}
-.name{font-weight:650;font-size:1.02rem}
-.sub{font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em}
-.eq{font-size:1.6rem;font-weight:700;letter-spacing:-0.02em}
-.row{display:flex;gap:14px;font-size:0.8rem;color:var(--muted);flex-wrap:wrap}
-.row b{color:var(--text);font-weight:600}
-.badge{font-size:0.68rem;padding:2px 7px;border-radius:999px;background:#152a22;color:var(--green);font-weight:600}
-.badge.warn{background:#2a2215;color:var(--yellow)}
-.badge.bad{background:#2a1515;color:var(--red)}
-.activity{margin-top:22px}
-.activity h2{font-size:1rem;margin-bottom:10px}
-.activity ul{list-style:none}
-.activity li{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:6px;font-size:0.85rem;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.activity .time{color:var(--muted);font-size:0.75rem}
+.balances{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:18px}
+.bal{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+.bal .l{font-size:0.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em}
+.bal .v{font-size:1.15rem;font-weight:650;margin-top:2px}
+.headline{background:#fff8e1;border:1px solid #ffe082;border-radius:10px;padding:12px 14px;margin-bottom:16px;font-size:0.88rem;color:#5d4037}
+.headline strong{color:#e65100}
+.section-title{font-size:0.95rem;font-weight:600;margin:18px 0 10px}
+.accounts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.acct-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;cursor:pointer;transition:0.15s}
+.acct-card:hover{border-color:var(--accent)}
+.acct-card .top{display:flex;justify-content:space-between;align-items:center}
+.acct-card .name{font-weight:600}
+.acct-card .eq{font-size:1.4rem;font-weight:700;margin:6px 0}
+.acct-card .meta{font-size:0.78rem;color:var(--muted)}
+.activity{list-style:none}
+.activity li{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:6px;font-size:0.85rem;display:flex;justify-content:space-between}
+.activity .t{color:var(--muted);font-size:0.75rem}
 footer{margin-top:28px;color:var(--muted);font-size:0.72rem;text-align:center}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div>
-      <h1>Kalshi Paper Portfolios</h1>
-      <div class="meta" id="updated">Snapshot: Dec 18, 2026 7:53 PM ET</div>
-    </div>
+    <div><h1>Paper Accounts</h1><div class="meta" id="updated">Snapshot: Dec 18, 2026 7:53 PM ET</div></div>
     <button class="primary" onclick="location.reload()">Refresh</button>
   </header>
-  <div class="headline" id="headline"><strong>Since last check:</strong> Combined +$141.63 (+2.02%). Consensus settled 2 soccer fades for −$15.41. Weather has 4 open positions under pressure. Fade and In-Game each have a resting order. Refined still leading.</div>
-  <div class="kpis" id="kpis"></div>
-  <div class="controls">
-    <span>Sort</span>
-    <select id="sort" onchange="render()"><option value="equity">Equity</option><option value="realized">Realized</option><option value="open">Open Exposure</option><option value="name">Name</option></select>
-    <span>Filter</span>
-    <select id="filter" onchange="render()"><option value="all">All</option><option value="active">Has open / resting</option><option value="positive">Above $1,000</option><option value="negative">Below $1,000</option></select>
-  </div>
-  <div class="portfolios" id="grid"></div>
-  <div class="activity"><h2>Recent activity</h2><ul id="activity"></ul></div>
-  <footer>Independent $1,000 paper experiments · through Dec 22, 2026 9:00 AM ET · Blend still at $1,000 with 0 fills</footer>
+  <div class="accounts" id="acctPills"></div>
+  <div class="equity-block" id="equityBlock"></div>
+  <div class="balances" id="balances"></div>
+  <div class="headline" id="headline"><strong>Since last refresh:</strong> Combined +$141.63 (+2.02%). Consensus settled two soccer fades (−$15.41). Weather has 4 open positions under pressure. Fade and In-Game each have a resting order. Refined remains the leader.</div>
+  <div class="section-title">Accounts</div>
+  <div class="accounts-grid" id="grid"></div>
+  <div class="section-title">Recent activity</div>
+  <ul class="activity" id="activity"></ul>
+  <footer>Each $1,000 paper experiment treated as its own account · through Dec 22, 2026 9:00 AM ET</footer>
 </div>
 <script>
-const DATA={updatedAt:"Dec 18, 2026 at 7:53 PM ET",totals:{equity:7141.63,mtmPnl:141.63,mtmRoiPct:2.02,cash:7058.53,openCost:214.12,realized:203.68,openCount:10,pendingCount:4,settled:73,wins:56,losses:17},accounts:[{key:"refined",name:"Refined",equity:1181.79,cash:1162.27,openCost:21,realized:183.27,openCount:1,pendingCount:0,settled:59,wins:46,losses:13,lastCycle:"Dec 18 6:06 PM ET",note:"Control · 46W-13L"},{key:"fav65",name:"65–80c Favs",equity:1001.22,cash:960.72,openCost:78.91,realized:0,openCount:2,pendingCount:2,settled:0,wins:0,losses:0,lastCycle:"Dec 18 6:08 PM ET",note:"2 open, 2 resting"},{key:"ingame",name:"In-Game",equity:1000,cash:1000,openCost:9.67,realized:0,openCount:0,pendingCount:1,settled:0,wins:0,losses:0,lastCycle:"Dec 18 7:53 PM ET",note:"1 resting"},{key:"fade",name:"Fade (H3)",equity:1000,cash:1000,openCost:19.67,realized:0,openCount:0,pendingCount:1,settled:0,wins:0,losses:0,lastCycle:"Dec 18 7:53 PM ET",note:"1 resting (first trigger)"},{key:"blend",name:"The Blend",equity:1000,cash:1000,openCost:0,realized:0,openCount:0,pendingCount:0,settled:0,wins:0,losses:0,lastCycle:"Dec 18 6:05 PM ET",note:"0 fills yet"},{key:"consensus",name:"Consensus",equity:987.1,cash:964.02,openCost:20.57,realized:-15.41,openCount:3,pendingCount:0,settled:2,wins:0,losses:2,lastCycle:"Dec 18 7:53 PM ET",note:"2 settled losses"},{key:"weather",name:"Weather V2",equity:971.52,cash:971.52,openCost:64.3,realized:35.82,openCount:4,pendingCount:0,settled:12,wins:10,losses:2,lastCycle:"Dec 18 7:52 PM ET",note:"4 open under pressure"}]};
+const ACCOUNTS=[{key:"all",name:"All accounts",equity:7141.63,cash:7058.53,openCost:214.12,realized:203.68,mtm:141.63,roi:2.02,openCount:10,pending:4,settled:73,wins:56,losses:17},{key:"refined",name:"Refined",equity:1181.79,cash:1162.27,openCost:21,realized:183.27,mtm:181.79,roi:18.18,openCount:1,pending:0,settled:59,wins:46,losses:13,note:"Control · 46W-13L"},{key:"fav65",name:"65–80c Favs",equity:1001.22,cash:960.72,openCost:78.91,realized:0,mtm:1.22,roi:0.12,openCount:2,pending:2,settled:0,wins:0,losses:0,note:"2 open, 2 resting"},{key:"ingame",name:"In-Game",equity:1000,cash:1000,openCost:9.67,realized:0,mtm:0,roi:0,openCount:0,pending:1,settled:0,wins:0,losses:0,note:"1 resting"},{key:"fade",name:"Fade (H3)",equity:1000,cash:1000,openCost:19.67,realized:0,mtm:0,roi:0,openCount:0,pending:1,settled:0,wins:0,losses:0,note:"1 resting"},{key:"blend",name:"The Blend",equity:1000,cash:1000,openCost:0,realized:0,mtm:0,roi:0,openCount:0,pending:0,settled:0,wins:0,losses:0,note:"0 fills"},{key:"consensus",name:"Consensus",equity:987.1,cash:964.02,openCost:20.57,realized:-15.41,mtm:-12.9,roi:-1.29,openCount:3,pending:0,settled:2,wins:0,losses:2,note:"2 settled losses"},{key:"weather",name:"Weather V2",equity:971.52,cash:971.52,openCost:64.3,realized:35.82,mtm:-28.48,roi:-2.85,openCount:4,pending:0,settled:12,wins:10,losses:2,note:"4 open under pressure"}];
 const usd=v=>(v<0?"-$":"$")+Math.abs(v).toFixed(2);
 const sgn=v=>(v>0?"+$":v<0?"-$":"$")+Math.abs(v).toFixed(2);
+let selected="all";
 function render(){
-  const t=DATA.totals;
-  document.getElementById("kpis").innerHTML=`<div class="kpi"><div class="l">Combined Equity</div><div class="v ${t.mtmPnl>=0?'pos':'neg'}">${usd(t.equity)}</div></div><div class="kpi"><div class="l">MTM P&L</div><div class="v ${t.mtmPnl>=0?'pos':'neg'}">${sgn(t.mtmPnl)}</div></div><div class="kpi"><div class="l">ROI</div><div class="v ${t.mtmRoiPct>=0?'pos':'neg'}">${t.mtmRoiPct.toFixed(2)}%</div></div><div class="kpi"><div class="l">Realized</div><div class="v ${t.realized>=0?'pos':'neg'}">${sgn(t.realized)}</div></div><div class="kpi"><div class="l">Open Cost</div><div class="v">${usd(t.openCost)}</div></div>`;
-  const sort=document.getElementById("sort").value;
-  const filt=document.getElementById("filter").value;
-  let list=[...DATA.accounts];
-  if(filt==="active") list=list.filter(a=>a.openCount>0||a.pendingCount>0);
-  if(filt==="positive") list=list.filter(a=>a.equity>1000);
-  if(filt==="negative") list=list.filter(a=>a.equity<1000);
-  list.sort((a,b)=>{if(sort==="realized")return b.realized-a.realized;if(sort==="open")return b.openCost-a.openCost;if(sort==="name")return a.name.localeCompare(b.name);return b.equity-a.equity;});
-  document.getElementById("grid").innerHTML=list.map(a=>{const badge=a.equity>1000?"badge":a.equity<1000?"badge bad":"badge warn";const badgeText=a.equity>1000?"leading":a.equity<1000?"down":"flat";return `<div class="card"><div class="card-header"><div><div class="sub">${a.key}</div><div class="name">${a.name}</div></div><span class="${badge}">${badgeText}</span></div><div class="eq ${a.equity>1000?'pos':a.equity<1000?'neg':''}">${usd(a.equity)}</div><div class="row"><span>Realized <b>${sgn(a.realized)}</b></span><span>Open <b>${a.openCount}</b></span><span>Resting <b>${a.pendingCount}</b></span><span>Settled <b>${a.settled}</b></span></div><div class="row"><span>${a.note} · ${a.lastCycle}</span></div></div>`;}).join("");
-  const events=[{time:"7:53 PM",text:"Fade (H3) has its first resting in-game fade order ($19.67)."},{time:"7:53 PM",text:"In-Game has 1 resting order ($9.67)."},{time:"7:53 PM",text:"Consensus last cycle — 3 NBA positions still open after 2 settled soccer losses (−$15.41)."},{time:"7:52 PM",text:"Weather V2 last cycle — 4 open positions ($64.30 cost), some under pressure."},{time:"6:06 PM",text:"Refined last cycle — still the leader at $1,181.79 (46W–13L, +$183.27 realized)."}];
-  document.getElementById("activity").innerHTML=events.map(e=>`<li><span>${e.text}</span><span class="time">${e.time}</span></li>`).join("");
+  const a=ACCOUNTS.find(x=>x.key===selected)||ACCOUNTS[0];
+  document.getElementById("equityBlock").innerHTML=`<div class="label">Total equity</div><div class="big ${a.mtm>=0?'pos':'neg'}">${usd(a.equity)}</div><div class="change ${a.mtm>=0?'pos':'neg'}">${sgn(a.mtm)} (${a.roi>=0?'+':''}${a.roi.toFixed(2)}%)</div>`;
+  document.getElementById("balances").innerHTML=`<div class="bal"><div class="l">Open P&L</div><div class="v ${a.mtm>=0?'pos':'neg'}">${sgn(a.mtm)}</div></div><div class="bal"><div class="l">Realized</div><div class="v ${a.realized>=0?'pos':'neg'}">${sgn(a.realized)}</div></div><div class="bal"><div class="l">Cash</div><div class="v">${usd(a.cash)}</div></div><div class="bal"><div class="l">Market value</div><div class="v">${usd(a.openCost)}</div></div><div class="bal"><div class="l">Open / Resting</div><div class="v">${a.openCount} / ${a.pending}</div></div><div class="bal"><div class="l">Settled</div><div class="v">${a.settled}</div></div>`;
+  document.getElementById("acctPills").innerHTML=ACCOUNTS.map(x=>`<button class="${x.key===selected?'active':''}" onclick="select('${x.key}')">${x.name}</button>`).join("");
+  const list=ACCOUNTS.filter(x=>x.key!=="all");
+  document.getElementById("grid").innerHTML=list.map(x=>`<div class="acct-card" onclick="select('${x.key}')"><div class="top"><div class="name">${x.name}</div><span style="font-size:0.75rem;color:#6b7280">${x.note||''}</span></div><div class="eq ${x.mtm>0?'pos':x.mtm<0?'neg':''}">${usd(x.equity)}</div><div class="meta">${sgn(x.mtm)} · ${x.openCount} open · ${x.pending} resting · ${x.wins}W-${x.losses}L</div></div>`).join("");
+  const events=[{t:"7:53 PM",text:"Fade (H3) has its first resting in-game order ($19.67)."},{t:"7:53 PM",text:"In-Game has 1 resting order ($9.67)."},{t:"7:53 PM",text:"Consensus: 3 NBA positions open after 2 settled soccer losses (−$15.41)."},{t:"7:52 PM",text:"Weather V2: 4 open positions ($64.30 cost), some under pressure."},{t:"6:06 PM",text:"Refined last cycle — still leading at $1,181.79 (46W–13L)."}];
+  document.getElementById("activity").innerHTML=events.map(e=>`<li><span>${e.text}</span><span class="t">${e.t}</span></li>`).join("");
 }
+function select(k){selected=k;render()}
 render();
 </script>
 </body>

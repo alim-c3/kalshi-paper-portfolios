@@ -3,129 +3,278 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache">
 <title>Kalshi Paper Accounts</title>
 <style>
-:root{--bg:#f7f8fa;--surface:#fff;--border:#e2e6ed;--text:#1a1d24;--muted:#6b7280;--accent:#00a86b;--green:#00a86b;--red:#e53935}
+:root{--bg:#f7f8fa;--surface:#ffffff;--border:#e2e6ed;--text:#1a1d24;--muted:#6b7280;--accent:#00a86b;--green:#00a86b;--red:#e53935;--sel:#e8f5e9}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
-.wrap{max-width:1080px;margin:0 auto;padding:20px 16px 48px}
-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px;flex-wrap:wrap}
 h1{font-size:1.25rem;font-weight:600}
-.meta{color:var(--muted);font-size:.78rem}
-button{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 14px;font-size:.85rem;cursor:pointer}
+.meta{color:var(--muted);font-size:0.78rem;margin-top:3px}
+.meta.err{color:var(--red)}
+.hdr-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+button{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 14px;font-size:0.85rem;cursor:pointer;color:var(--text)}
 button.primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
-button:disabled{opacity:.6}
-.accounts{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
-.accounts button{border-radius:20px;padding:6px 14px;font-size:.82rem}
-.accounts button.active{background:#e8f5e9;border-color:var(--accent);color:var(--accent);font-weight:600}
-.equity-block{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px 20px;margin-bottom:12px}
-.equity-block .label{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
-.equity-block .big{font-size:2.3rem;font-weight:700;letter-spacing:-.02em;margin:4px 0}
+button:disabled{opacity:.65;cursor:default}
+.status{font-size:0.75rem;color:var(--muted);min-height:1em}
+.status.ok{color:var(--green)}.status.err{color:var(--red)}
+.accounts{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+.accounts button{border-radius:20px;padding:6px 14px;font-size:0.82rem}
+.accounts button.active{background:var(--sel);border-color:var(--accent);color:var(--accent);font-weight:600}
+.equity-block{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px 22px;margin-bottom:14px}
+.equity-block .label{font-size:0.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em}
+.equity-block .big{font-size:2.4rem;font-weight:700;letter-spacing:-0.02em;margin:4px 0}
+.equity-block .change{font-size:0.95rem;font-weight:600}
 .pos{color:var(--green)}.neg{color:var(--red)}
-.balances{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:16px}
-.bal{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
-.bal .l{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
-.bal .v{font-size:1.1rem;font-weight:650;margin-top:2px}
-.headline{background:#fff8e1;border:1px solid #ffe082;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:.86rem;color:#5d4037}
-.section-title{font-size:.95rem;font-weight:600;margin:16px 0 8px}
-.accounts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px}
-.acct-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;cursor:pointer}
+.balances{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:18px}
+.bal{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+.bal .l{font-size:0.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em}
+.bal .v{font-size:1.15rem;font-weight:650;margin-top:2px}
+.headline{background:#fff8e1;border:1px solid #ffe082;border-radius:10px;padding:12px 14px;margin-bottom:16px;font-size:0.88rem;color:#5d4037}
+.section-title{font-size:0.95rem;font-weight:600;margin:18px 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.section-title .sub{font-size:0.75rem;color:var(--muted);font-weight:400}
+.accounts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.acct-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;cursor:pointer;transition:0.15s;text-align:left;width:100%;font:inherit;color:inherit}
 .acct-card:hover{border-color:var(--accent)}
+.acct-card.active{border-color:var(--accent);background:var(--sel);box-shadow:0 0 0 2px rgba(0,168,107,.25)}
+.acct-card .top{display:flex;justify-content:space-between;align-items:center;gap:6px}
 .acct-card .name{font-weight:600}
-.acct-card .eq{font-size:1.35rem;font-weight:700;margin:4px 0}
-.acct-card .meta{font-size:.76rem;color:var(--muted)}
-.trades-box{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;margin-top:14px;display:none}
-.trades-box.open{display:block}
-table{width:100%;border-collapse:collapse;font-size:.8rem;margin-top:8px}
-th{text-align:left;color:var(--muted);font-size:.68rem;text-transform:uppercase;padding:6px 5px;border-bottom:1px solid var(--border)}
-td{padding:6px 5px;border-bottom:1px solid var(--border)}
-footer{margin-top:24px;color:var(--muted);font-size:.72rem;text-align:center}
+.acct-card .eq{font-size:1.4rem;font-weight:700;margin:6px 0}
+.acct-card .meta{font-size:0.78rem;color:var(--muted)}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:0.82rem}
+th{text-align:left;color:var(--muted);font-size:0.68rem;text-transform:uppercase;letter-spacing:.04em;padding:8px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+tr:last-child td{border-bottom:none}
+td.num,th.num{text-align:right;white-space:nowrap}
+td.empty{text-align:center;color:var(--muted);padding:16px}
+.filters{display:flex;gap:6px}
+.filters button{padding:4px 10px;font-size:0.78rem;border-radius:16px}
+.filters button.active{background:var(--sel);border-color:var(--accent);color:var(--accent);font-weight:600}
+.tag{display:inline-block;font-size:.66rem;padding:1px 6px;border-radius:6px;border:1px solid var(--border);color:var(--muted)}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--muted);margin-right:5px}
+.dot.on{background:var(--green)}.dot.off{background:var(--red)}
+.back{font-size:0.8rem}
+a{color:inherit;text-decoration:none}a:hover{text-decoration:underline}
+footer{margin-top:28px;color:var(--muted);font-size:0.72rem;text-align:center}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div><h1>Paper Accounts</h1><div class="meta" id="updated">Loading…</div></div>
-    <button class="primary" id="refreshBtn" onclick="load(true)">Refresh</button>
+    <div><h1>Paper Accounts</h1><div class="meta" id="updated">Loading live snapshot…</div></div>
+    <div class="hdr-right">
+      <button class="primary" id="refreshBtn" type="button">Refresh</button>
+      <div class="status" id="refreshStatus" aria-live="polite"></div>
+    </div>
   </header>
   <div class="accounts" id="acctPills"></div>
   <div class="equity-block" id="equityBlock"></div>
   <div class="balances" id="balances"></div>
   <div class="headline" id="headline"></div>
-  <div class="section-title">Accounts</div>
+
+  <div class="section-title"><span>Accounts</span><span class="sub">Tap an account to see its positions, orders and trades</span></div>
   <div class="accounts-grid" id="grid"></div>
-  <div class="trades-box" id="tradesBox">
-    <div class="section-title" id="tradesTitle">Trades</div>
-    <table><thead><tr><th>Time</th><th>Market</th><th>Side</th><th>Qty</th><th>Entry</th><th>Exit</th><th>Cost</th><th>P&L</th><th>Status</th></tr></thead><tbody id="trades"></tbody></table>
+
+  <div id="detail">
+    <div class="section-title"><span id="detailTitle">All accounts</span><button type="button" class="back" id="backBtn" style="display:none">← All accounts</button></div>
+
+    <div class="section-title"><span id="openTitle">Open Positions</span></div>
+    <div class="panel"><table><thead><tr><th>Account</th><th>Opened</th><th>Market</th><th>Side</th><th class="num">Qty</th><th class="num">Entry</th><th class="num">Cost</th><th class="num">Bid</th><th class="num">Mark Value</th><th class="num">Unrealized</th></tr></thead><tbody id="open"></tbody></table></div>
+
+    <div class="section-title"><span id="restTitle">Pending / Resting Orders</span></div>
+    <div class="panel"><table><thead><tr><th>Account</th><th>Placed</th><th>Type</th><th>Market</th><th>Side</th><th class="num">Qty</th><th class="num">Limit</th><th class="num">Est. Cost / Value</th><th class="num">Queue Ahead</th></tr></thead><tbody id="resting"></tbody></table></div>
+
+    <div class="section-title"><span id="tradesTitle">Recent Settled / Closed Trades</span>
+      <div class="filters"><button type="button" data-f="all" class="active">All</button><button type="button" data-f="wins">Wins</button><button type="button" data-f="losses">Losses</button></div></div>
+    <div class="panel"><table><thead><tr><th>Account</th><th>Closed</th><th>Market</th><th>Side</th><th class="num">Qty</th><th class="num">Entry</th><th class="num">Exit</th><th class="num">Cost</th><th class="num">P&amp;L</th><th>Status</th></tr></thead><tbody id="trades"></tbody></table></div>
+    <div class="meta" id="tradesNote" style="margin-top:6px"></div>
   </div>
-  <footer>Each $1,000 paper experiment is its own account · Refresh pulls the latest snapshot</footer>
+  <footer>Each $1,000 paper experiment treated as its own account · live feed via GitHub Gist (uploaded every 5 min) · Refresh pulls the latest snapshot · through Dec 22, 2026 9:00 AM ET</footer>
 </div>
 <script>
-const GIST_API="https://api.github.com/gists/ff3e5f7bcbb392cc39b25a2c74dac305";
-const RAW="https://gist.githubusercontent.com/alim-c3/ff3e5f7bcbb392cc39b25a2c74dac305/raw/live_snapshot.json";
-let DATA=null, selected="all", loading=false;
-const usd=v=>v==null?"":(v<0?"-$":"$")+Math.abs(Number(v)).toFixed(2);
-const sgn=v=>v==null?"":(v>0?"+$":v<0?"-$":"$")+Math.abs(Number(v)).toFixed(2);
-const px=v=>v==null?"":Number(v).toFixed(2);
-async function fetchSnapshot(){
-  const t=Date.now();
-  try{
-    const r=await fetch(GIST_API+"?t="+t,{cache:"no-store",headers:{Accept:"application/vnd.github+json"}});
-    if(!r.ok) throw new Error("API "+r.status);
-    const g=await r.json();
-    const f=g.files&&g.files["live_snapshot.json"];
-    if(f&&f.content&&!f.truncated) return JSON.parse(f.content);
-    const rr=await fetch((f&&f.raw_url||RAW)+"?t="+t,{cache:"no-store"});
-    if(!rr.ok) throw new Error("raw "+rr.status);
-    return JSON.parse(await rr.text());
-  }catch(e){
-    const r2=await fetch(RAW+"?t="+t,{cache:"no-store"});
-    if(!r2.ok) throw e;
-    return JSON.parse(await r2.text());
-  }
+const GIST_ID="ff3e5f7bcbb392cc39b25a2c74dac305";
+const API_URL="https://api.github.com/gists/"+GIST_ID;
+const RAW_URL="https://gist.githubusercontent.com/alim-c3/"+GIST_ID+"/raw/live_snapshot.json";
+const ORDER=["consensus","refined","blend","weather","ingame","fade","fav65"];
+let DATA=null, selected="all", filt="all", source="", loading=false;
+
+const num=v=>{if(v==null||v==="")return null;const n=Number(v);return isNaN(n)?null:n};
+const pick=(o,...ks)=>{for(const k of ks){if(o&&o[k]!=null)return o[k]}return null};
+const usd=v=>{v=num(v);return v==null?"—":(v<0?"-$":"$")+Math.abs(v).toFixed(2)};
+const sgn=v=>{v=num(v);return v==null?"—":(v>0?"+$":v<0?"-$":"$")+Math.abs(v).toFixed(2)};
+const px=v=>{v=num(v);return v==null?"":(v<=1?Math.round(v*100)+"¢":v.toFixed(2))};
+const pct=v=>{v=num(v);return v==null?"":(v>0?"+":"")+v.toFixed(2)+"%"};
+const cls=v=>{v=num(v);return v>0?"pos":v<0?"neg":""};
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const link=(txt,url)=>url?'<a href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(txt)+'</a>':esc(txt);
+const shortName=a=>(a.name||a.key||"").split(" (")[0];
+const bust=u=>u+(u.includes("?")?"&":"?")+"t="+Date.now()+"-"+Math.random().toString(36).slice(2);
+
+async function getJSON(url,headers){
+  const r=await fetch(bust(url),{cache:"no-store",headers:headers||{}});
+  if(!r.ok) throw new Error("HTTP "+r.status);
+  return r;
 }
+async function fetchSnapshot(){
+  const errs=[];
+  try{
+    const g=await (await getJSON(API_URL,{"Accept":"application/vnd.github+json"})).json();
+    const f=g.files&&g.files["live_snapshot.json"];
+    if(!f) throw new Error("live_snapshot.json not in gist");
+    if(f.truncated||!f.content){
+      source="Gist API → raw file";
+      return JSON.parse(await (await getJSON(f.raw_url||RAW_URL)).text());
+    }
+    source="Gist API";
+    return JSON.parse(f.content);
+  }catch(e){errs.push("API: "+e.message)}
+  try{
+    source="raw Gist";
+    return JSON.parse(await (await getJSON(RAW_URL)).text());
+  }catch(e){errs.push("raw: "+e.message)}
+  throw new Error(errs.join(" · "));
+}
+
+function etLabel(d){
+  const iso=d.updated_at_iso||d.updatedAt;
+  const dt=iso?new Date(iso):null;
+  if(dt&&!isNaN(dt)) return dt.toLocaleString("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit",second:"2-digit"})+" ET";
+  return d.updated_at_et||d.updatedAtLabel||d.updatedAt||"unknown";
+}
+function etClock(){return new Date().toLocaleTimeString("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"})+" ET"}
+
 async function load(manual){
   if(loading) return;
   loading=true;
-  const btn=document.getElementById("refreshBtn");
+  const btn=document.getElementById("refreshBtn"), st=document.getElementById("refreshStatus"), u=document.getElementById("updated");
   btn.disabled=true; btn.textContent="Refreshing…";
-  try{ DATA=await fetchSnapshot(); render(); }
-  catch(err){ document.getElementById("updated").textContent="Refresh failed: "+err.message; }
-  finally{ loading=false; btn.disabled=false; btn.textContent="Refresh"; }
-}
-function accounts(){ return (DATA&&DATA.accounts)||[]; }
-function current(){
-  if(selected==="all"){
-    const T=DATA.totals||{};
-    return {key:"all",name:"All accounts",equity:T.equity,cash:T.cash,openCost:T.open_cost||T.openCost,realized:T.realized,mtm:T.mtm_pnl||T.mtmPnl,roi:T.mtm_roi_pct||T.mtmRoiPct,openCount:T.open_count||T.openCount,pending:T.resting_count||T.pendingCount,settled:T.settled,wins:T.wins,losses:T.losses};
+  st.className="status"; st.textContent=manual?"Refreshing…":"Loading…";
+  try{
+    const d=await fetchSnapshot();
+    if(!d||!Array.isArray(d.accounts)) throw new Error("unexpected snapshot format");
+    DATA=d;
+    render();
+    u.classList.remove("err");
+    st.className="status ok";
+    st.textContent=(manual?"Updated ":"Loaded ")+etClock()+" · data from "+etLabel(d);
+  }catch(e){
+    st.className="status err"; st.textContent="Refresh failed: "+e.message;
+    if(!DATA){u.textContent="Could not load live snapshot · "+e.message;u.classList.add("err")}
+  }finally{
+    loading=false; btn.disabled=false; btn.textContent="Refresh";
   }
-  return accounts().find(a=>a.key===selected)||accounts()[0];
 }
+
+function accounts(){
+  const m={};(DATA.accounts||[]).forEach(a=>{if(a&&a.key)m[a.key]=a});
+  const out=ORDER.filter(k=>m[k]).map(k=>m[k]);
+  (DATA.accounts||[]).forEach(a=>{if(a&&a.key&&!ORDER.includes(a.key))out.push(a)});
+  return out;
+}
+function sumF(list,...ks){return list.reduce((s,a)=>s+(num(pick(a,...ks))||0),0)}
+function select(k){
+  selected=k;
+  render();
+  if(k!=="all"){const el=document.getElementById("detail");if(el)el.scrollIntoView({behavior:"smooth",block:"start"})}
+  try{history.replaceState(null,"","#"+(k==="all"?"":k))}catch(e){}
+}
+function setFilter(f){filt=f;render()}
+
 function render(){
   if(!DATA) return;
-  document.getElementById("updated").textContent="Last updated: "+(DATA.updated_at_et||DATA.updatedAt||"");
-  const a=current();
-  document.getElementById("equityBlock").innerHTML=`<div class="label">Total equity</div><div class="big ${(a.mtm||0)>=0?'pos':'neg'}">${usd(a.equity)}</div><div class="${(a.mtm||0)>=0?'pos':'neg'}">${sgn(a.mtm)} (${(a.roi||0)>=0?'+':''}${Number(a.roi||0).toFixed(2)}%)</div>`;
-  document.getElementById("balances").innerHTML=`<div class="bal"><div class="l">Open P&L</div><div class="v ${(a.mtm||0)>=0?'pos':'neg'}">${sgn(a.mtm)}</div></div><div class="bal"><div class="l">Realized</div><div class="v ${(a.realized||0)>=0?'pos':'neg'}">${sgn(a.realized)}</div></div><div class="bal"><div class="l">Cash</div><div class="v">${usd(a.cash)}</div></div><div class="bal"><div class="l">Market value</div><div class="v">${usd(a.openCost||a.open_cost)}</div></div><div class="bal"><div class="l">Open / Resting</div><div class="v">${a.openCount||a.open_count||0} / ${a.pending||a.resting_count||0}</div></div><div class="bal"><div class="l">Settled</div><div class="v">${a.settled||0}</div></div>`;
-  const pills=[{key:"all",name:"All accounts"},...accounts()];
-  document.getElementById("acctPills").innerHTML=pills.map(x=>`<button class="${x.key===selected?'active':''}" onclick="select('${x.key}')">${x.name}</button>`).join("");
-  document.getElementById("grid").innerHTML=accounts().map(x=>`<div class="acct-card" onclick="select('${x.key}')"><div class="name">${x.name}</div><div class="eq ${(x.mtm_pnl||0)>0?'pos':(x.mtm_pnl||0)<0?'neg':''}">${usd(x.equity)}</div><div class="meta">${sgn(x.mtm_pnl)} · ${x.open_count||0} open · ${x.resting_count||0} resting · ${x.wins||0}W-${x.losses||0}L</div></div>`).join("");
+  const all=accounts();
+  if(selected!=="all"&&!all.find(a=>a.key===selected)) selected="all";
+  const sel=selected==="all"?null:all.find(a=>a.key===selected);
+  const keys=sel?[sel]:all;
   const T=DATA.totals||{};
-  document.getElementById("headline").innerHTML=`<strong>Since last snapshot:</strong> Combined ${sgn(T.mtm_pnl)} (${Number(T.mtm_roi_pct||0).toFixed(2)}%). ${T.wins||0}W–${T.losses||0}L across ${T.settled||0} settled.`;
-  showTrades();
+  const running=all.filter(a=>a.status==="running").length;
+  document.getElementById("updated").textContent="Last updated: "+etLabel(DATA)+" · "+running+"/"+all.length+" bots running · source: "+source;
+
+  // pills
+  document.getElementById("acctPills").innerHTML='<button type="button" class="'+(selected==="all"?"active":"")+'" data-k="all">All accounts</button>'+
+    all.map(a=>'<button type="button" class="'+(a.key===selected?"active":"")+'" data-k="'+esc(a.key)+'">'+esc(shortName(a))+'</button>').join("");
+
+  // headline numbers
+  let eq,cash,openCost,real,start,wins,losses,settled,oc,pc,mtm;
+  if(!sel){
+    eq=num(T.equity);cash=num(T.cash);openCost=num(pick(T,"openCost","open_cost"));real=num(T.realized);
+    start=num(pick(T,"starting_capital","startingCapital"))||all.length*1000;
+    wins=T.wins;losses=T.losses;settled=T.settled;oc=pick(T,"openCount","open_count");pc=pick(T,"pendingCount","resting_count");
+    mtm=num(pick(T,"mtmPnl","mtm_pnl")); if(mtm==null&&eq!=null) mtm=eq-start;
+  }else{
+    eq=num(sel.equity);cash=num(sel.cash);openCost=num(pick(sel,"openCost","open_cost"));real=num(sel.realized);
+    start=num(sel.start_bankroll)||1000;
+    wins=sel.wins;losses=sel.losses;settled=sel.settled;oc=pick(sel,"openCount","open_count");pc=pick(sel,"pendingCount","resting_count");
+    mtm=num(pick(sel,"mtm_pnl","mtmPnl")); if(mtm==null&&eq!=null) mtm=eq-start;
+  }
+  const roi=start&&mtm!=null?mtm/start*100:null;
+  document.getElementById("equityBlock").innerHTML='<div class="label">'+(sel?esc(sel.name||sel.key)+" · equity":"Total equity · all "+all.length+" accounts")+'</div>'+
+    '<div class="big '+cls(mtm)+'">'+usd(eq)+'</div><div class="change '+cls(mtm)+'">'+sgn(mtm)+' ('+pct(roi)+') vs '+usd(start)+' start</div>';
+  const bal=(l,v,c)=>'<div class="bal"><div class="l">'+l+'</div><div class="v '+(c||"")+'">'+v+'</div></div>';
+  document.getElementById("balances").innerHTML=
+    bal("MTM P&amp;L",sgn(mtm),cls(mtm))+bal("Realized",sgn(real),cls(real))+bal("Cash",usd(cash))+
+    bal("Open cost",usd(openCost))+bal("Open / Resting",esc(oc==null?"—":oc)+" / "+esc(pc==null?"—":pc))+
+    bal("Settled",esc(settled==null?"—":settled)+" <span style='font-size:.75rem;color:#6b7280'>"+esc(wins||0)+"W-"+esc(losses||0)+"L</span>");
+
+  // account cards
+  document.getElementById("grid").innerHTML=all.map(a=>{
+    if(a.status==="read_error") return '<div class="acct-card"><div class="name">'+esc(a.name||a.key)+'</div><div class="neg">read error</div></div>';
+    const m=num(pick(a,"mtm_pnl","mtmPnl"))!=null?num(pick(a,"mtm_pnl","mtmPnl")):(num(a.equity)-(num(a.start_bankroll)||1000));
+    const dot='<span class="dot '+(a.status==="running"?"on":"off")+'"></span>';
+    return '<button type="button" class="acct-card'+(a.key===selected?" active":"")+'" data-k="'+esc(a.key)+'" aria-pressed="'+(a.key===selected)+'">'+
+      '<div class="top"><div class="name">'+esc(shortName(a))+'</div><span class="meta">'+dot+esc(a.status||"")+'</span></div>'+
+      '<div class="eq '+cls(m)+'">'+usd(a.equity)+'</div>'+
+      '<div class="meta">'+sgn(m)+' · '+esc(pick(a,"openCount","open_count")||0)+' open · '+esc(pick(a,"pendingCount","resting_count")||0)+' resting · '+esc(a.wins||0)+'W-'+esc(a.losses||0)+'L</div>'+
+      '<div class="meta">Last cycle: '+esc(pick(a,"lastCycle","last_cycle_et")||"—")+'</div></button>';
+  }).join("");
+
+  // headline: latest closed trades across selection
+  let recent=[];keys.forEach(a=>(a.recent_settled||[]).forEach(x=>recent.push(Object.assign({bot:shortName(a)},x))));
+  recent.sort((a,b)=>String(b.settled_utc||b.time||"").localeCompare(String(a.settled_utc||a.time||"")));
+  document.getElementById("headline").innerHTML='<strong>Latest closed trades'+(sel?" · "+esc(shortName(sel)):"")+':</strong> '+
+    (recent.length?recent.slice(0,3).map(x=>esc(x.bot)+": "+esc(x.title||x.ticker)+" "+esc(x.side)+" "+sgn(x.pnl)+" ("+esc(x.status||"")+", "+esc(x.settled_et||"")+")").join(" · "):"none yet");
+
+  // detail header
+  document.getElementById("detailTitle").textContent=sel?(sel.name||sel.key):"All accounts";
+  document.getElementById("backBtn").style.display=sel?"":"none";
+
+  // open positions
+  let ops=[];keys.forEach(a=>(a.open_positions||[]).forEach(p=>ops.push(Object.assign({bot:shortName(a)},p))));
+  document.getElementById("openTitle").textContent="Open Positions ("+ops.length+")";
+  document.getElementById("open").innerHTML=ops.length?ops.map(p=>{
+    const un=pick(p,"unrealized_pnl","unrealized");
+    return '<tr><td>'+esc(p.bot)+'</td><td>'+esc(p.opened_et||"")+'</td><td>'+link(p.title||p.ticker,p.url)+'</td><td>'+esc(p.side)+'</td><td class="num">'+esc(pick(p,"qty","contracts")??"")+'</td><td class="num">'+px(pick(p,"entry","entry_price"))+'</td><td class="num">'+usd(p.cost)+'</td><td class="num">'+px(pick(p,"bid","mark","mark_bid"))+'</td><td class="num">'+usd(p.mark_value)+'</td><td class="num '+cls(un)+'">'+sgn(un)+'</td></tr>'}).join(""):empty(10,"No open positions");
+
+  // pending orders
+  let ros=[];keys.forEach(a=>(a.pending_orders||a.resting_orders||[]).forEach(o=>ros.push(Object.assign({bot:shortName(a)},o))));
+  document.getElementById("restTitle").textContent="Pending / Resting Orders ("+ros.length+")";
+  document.getElementById("resting").innerHTML=ros.length?ros.map(o=>'<tr><td>'+esc(o.bot)+'</td><td>'+esc(o.placed_et||o.time||"")+'</td><td>'+(o.kind==="take_profit"?"take-profit sell":"entry bid")+'</td><td>'+link(o.title||o.ticker,o.url)+'</td><td>'+esc(o.side)+'</td><td class="num">'+esc(pick(o,"qty","contracts")??"")+'</td><td class="num">'+px(pick(o,"limit","limit_price"))+'</td><td class="num">'+usd(pick(o,"cost_est","cost"))+'</td><td class="num">'+(o.queue_ahead==null?"":Math.round(o.queue_ahead).toLocaleString())+'</td></tr>').join(""):empty(9,"No pending orders");
+
+  // recent settled
+  const totalClosed=recent.length;
+  let tr=recent;
+  if(filt==="wins") tr=tr.filter(x=>num(x.pnl)>0);
+  if(filt==="losses") tr=tr.filter(x=>num(x.pnl)!=null&&num(x.pnl)<=0);
+  document.querySelectorAll(".filters button").forEach(b=>b.classList.toggle("active",b.dataset.f===filt));
+  document.getElementById("tradesTitle").textContent="Recent Settled / Closed Trades ("+tr.length+")";
+  document.getElementById("trades").innerHTML=tr.length?tr.map(x=>'<tr><td>'+esc(x.bot)+'</td><td>'+esc(x.settled_et||x.time||"")+'</td><td>'+link(x.title||x.ticker,x.url)+'</td><td>'+esc(x.side)+'</td><td class="num">'+esc(pick(x,"qty","contracts")??"")+'</td><td class="num">'+px(pick(x,"entry","entry_price"))+'</td><td class="num">'+px(pick(x,"exit","exit_price"))+'</td><td class="num">'+usd(x.cost)+'</td><td class="num '+cls(x.pnl)+'">'+sgn(x.pnl)+'</td><td>'+esc(x.status||"")+'</td></tr>').join(""):empty(10,"No settled trades"+(filt!=="all"?" in this filter":" yet"));
+  const pnl=tr.reduce((s,x)=>s+(num(x.pnl)||0),0);
+  document.getElementById("tradesNote").textContent="Showing "+tr.length+" of "+totalClosed+" recent closed trades (latest 15 per account). Total settled for this selection: "+(settled==null?"—":settled)+" · P&L shown "+sgn(pnl);
 }
-function select(k){ selected=k; render(); if(k!=="all") document.getElementById("tradesBox").scrollIntoView({behavior:"smooth",block:"nearest"}); }
-function showTrades(){
-  const box=document.getElementById("tradesBox");
-  if(selected==="all"){ box.classList.remove("open"); return; }
-  const a=accounts().find(x=>x.key===selected);
-  if(!a){ box.classList.remove("open"); return; }
-  box.classList.add("open");
-  document.getElementById("tradesTitle").textContent="Trades — "+a.name;
-  const rows=[...(a.recent_settled||[]).map(t=>({...t,kind:"settled"})),...(a.open_positions||[]).map(t=>({...t,kind:"open",settled_et:t.opened_et,exit_price:null,pnl:t.unrealized,status:"open"}))];
-  document.getElementById("trades").innerHTML=rows.length?rows.map(t=>`<tr><td>${t.settled_et||t.opened_et||""}</td><td>${t.title||t.ticker||""}</td><td>${t.side||""}</td><td>${t.contracts||""}</td><td>${px(t.entry_price)}</td><td>${t.exit_price==null?"":px(t.exit_price)}</td><td>${usd(t.cost)}</td><td class="${(t.pnl||0)>0?'pos':(t.pnl||0)<0?'neg':''}">${t.pnl==null?"":sgn(t.pnl)}</td><td>${t.status||""}</td></tr>`).join(""):`<tr><td colspan="9" style="text-align:center;color:#6b7280;padding:12px">No trades yet</td></tr>`;
-}
+function empty(n,msg){return '<tr><td colspan="'+n+'" class="empty">'+msg+'</td></tr>'}
+
+document.getElementById("refreshBtn").addEventListener("click",()=>load(true));
+document.getElementById("backBtn").addEventListener("click",()=>{select("all");window.scrollTo({top:0,behavior:"smooth"})});
+document.getElementById("acctPills").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(b)select(b.dataset.k)});
+document.getElementById("grid").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(b)select(b.dataset.k)});
+document.querySelector(".filters").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(b)setFilter(b.dataset.f)});
+window.addEventListener("hashchange",()=>{const k=location.hash.slice(1);selected=k||"all";render()});
+if(location.hash.length>1) selected=location.hash.slice(1);
 load(false);
+setInterval(()=>load(false),300000);
 </script>
 </body>
 </html>

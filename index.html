@@ -664,26 +664,47 @@ function renderActivity() {
     wrap.innerHTML = '<div class="empty">No matching settled or exited trades yet.</div>';
     return;
   }
+  function fmtExitReason(t) {
+    const raw = String(t.exit_reason || t.type || "").trim();
+    if (!raw) return "—";
+    const map = {
+      tp_92c: "Take Profit (92¢ cap)",
+      take_profit: "Take Profit",
+      tp_target: "Take Profit",
+      partial_tp: "Partial Take Profit",
+      trail_stop: "Trailing Stop",
+      salvage_stop: "Salvage Stop",
+      salvage: "Salvage Stop",
+      stop_loss: "Stop Loss",
+      SETTLE_WIN: "Settled Win",
+      SETTLE_LOSS: "Settled Loss",
+      SELL: "Early Exit",
+    };
+    if (map[raw]) return map[raw];
+    return raw.replace(/_/g, " ");
+  }
   wrap.innerHTML =
     '<table><thead><tr>' +
       (showBot ? '<th>Bot</th>' : '') +
-      '<th>Market</th><th>Side</th><th>Reason</th><th class="num">Qty</th><th class="num">Entry → Exit</th><th class="num">P&amp;L</th><th class="num">Closed</th>' +
+      '<th>Market</th><th>Side</th><th class="num">Qty</th><th class="num">Entry → Exit</th><th class="num">P&amp;L</th><th class="num">Closed</th><th class="num">Entry Time</th><th>Exit Reason</th>' +
     '</tr></thead><tbody>' +
     settled.map(t => {
       const side = String(t.side || "").toUpperCase();
       const exitPx = t.exit_price != null ? t.exit_price : t.price;
-      const reason = String(t.exit_reason || t.type || "").replace(/_/g, " ");
+      const reason = fmtExitReason(t);
       const titleHtml = t.url ? '<a href="' + esc(t.url) + '" target="_blank" rel="noopener">' + esc(t.title || t.ticker) + '</a>' : esc(t.title || t.ticker);
       const closedAt = t.settled_et || fmtTimeET(t.eastern || t.utc);
+      const entryAt = t.entry_et || (t.entry_eastern || t.entry_utc ? fmtTimeET(t.entry_eastern || t.entry_utc) : "—");
       return '<tr>' +
         (showBot ? '<td><span class="bot-tag">' + esc(t.bot) + '</span></td>' : '') +
         '<td><div class="mkt-title">' + titleHtml + '</div><div class="mkt-sub">' + esc(t.ticker) + '</div></td>' +
         '<td><span class="side-pill ' + esc(side) + '">' + esc(side) + '</span></td>' +
-        '<td class="mono muted" style="font-size:0.73rem">' + esc(reason) + '</td>' +
         '<td class="num">' + esc(t.contracts) + '</td>' +
         '<td class="num">' + fmtC(t.entry_price) + ' → ' + fmtC(exitPx) + '</td>' +
         '<td class="num ' + pnlClass(t.pnl) + '" style="font-weight:700">' + fmt$(t.pnl, true) + '</td>' +
         '<td class="num muted">' + esc(closedAt) + '</td>' +
+        '<td class="num muted">' + esc(entryAt) + '</td>' +
+        '<td class="mono muted" style="font-size:0.75rem" title="' + esc(t.exit_reason || t.type || "") + '">' + esc(reason) + '</td>' +
       '</tr>';
     }).join("") + '</tbody></table>';
 }

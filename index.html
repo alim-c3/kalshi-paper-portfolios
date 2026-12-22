@@ -53,6 +53,11 @@ td.empty{text-align:center;color:var(--muted);padding:16px}
 .filters{display:flex;gap:6px}
 .filters button{padding:4px 10px;font-size:0.78rem;border-radius:16px}
 .filters button.active{background:var(--sel);border-color:var(--accent);color:var(--accent);font-weight:600}
+.trade-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#tradeSearch{border:1px solid var(--border);border-radius:16px;padding:5px 12px;font-size:0.8rem;min-width:230px;background:var(--surface);color:var(--text)}
+.trades-panel{max-height:78vh;overflow:auto}
+.trades-panel thead th{position:sticky;top:0;background:var(--surface);z-index:1}
+@media (max-width:640px){#tradeSearch{min-width:0;width:100%}}
 .tag{display:inline-block;font-size:.66rem;padding:1px 6px;border-radius:6px;border:1px solid var(--border);color:var(--muted)}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--muted);margin-right:5px}
 .dot.on{background:var(--green)}.dot.off{background:var(--red)}
@@ -87,9 +92,9 @@ footer{margin-top:28px;color:var(--muted);font-size:0.72rem;text-align:center}
     <div class="section-title"><span id="restTitle">Pending / Resting Orders</span></div>
     <div class="panel"><table><thead><tr><th>Account</th><th>Placed</th><th>Type</th><th>Market</th><th>Side</th><th class="num">Qty</th><th class="num">Limit</th><th class="num">Est. Cost / Value</th><th class="num">Queue Ahead</th></tr></thead><tbody id="resting"></tbody></table></div>
 
-    <div class="section-title"><span id="tradesTitle">Recent Settled / Closed Trades</span>
-      <div class="filters"><button type="button" data-f="all" class="active">All</button><button type="button" data-f="wins">Wins</button><button type="button" data-f="losses">Losses</button></div></div>
-    <div class="panel"><table><thead><tr><th>Account</th><th>Closed</th><th>Market</th><th>Side</th><th class="num">Qty</th><th class="num">Entry</th><th class="num">Exit</th><th class="num">Cost</th><th class="num">P&amp;L</th><th>Status</th></tr></thead><tbody id="trades"></tbody></table></div>
+    <div class="section-title"><span id="tradesTitle">All Settled Trades</span>
+      <div class="trade-tools"><input type="search" id="tradeSearch" placeholder="Search market, account, side, exit…" aria-label="Search settled trades" autocomplete="off"><div class="filters"><button type="button" data-f="all" class="active">All</button><button type="button" data-f="wins">Wins</button><button type="button" data-f="losses">Losses</button></div></div></div>
+    <div class="panel trades-panel"><table><thead><tr><th>Account</th><th>Closed</th><th>Market</th><th>Side</th><th class="num">Qty</th><th class="num">Entry</th><th class="num">Exit</th><th class="num">Cost</th><th class="num">P&amp;L</th><th>Status</th></tr></thead><tbody id="trades"></tbody></table></div>
     <div class="meta" id="tradesNote" style="margin-top:6px"></div>
   </div>
   <footer>Each $1,000 paper experiment treated as its own account · live feed via GitHub Gist (uploaded every 5 min) · Refresh pulls the latest snapshot · through Dec 22, 2026 9:00 AM ET</footer>
@@ -99,7 +104,7 @@ const GIST_ID="ff3e5f7bcbb392cc39b25a2c74dac305";
 const API_URL="https://api.github.com/gists/"+GIST_ID;
 const RAW_URL="https://gist.githubusercontent.com/alim-c3/"+GIST_ID+"/raw/live_snapshot.json";
 const ORDER=["consensus","refined","blend","weather","ingame","fade","fav65"];
-let DATA=null, selected="all", filt="all", source="", loading=false;
+let DATA=null, selected="all", filt="all", q="", source="", loading=false;
 
 const num=v=>{if(v==null||v==="")return null;const n=Number(v);return isNaN(n)?null:n};
 const pick=(o,...ks)=>{for(const k of ks){if(o&&o[k]!=null)return o[k]}return null};
@@ -259,10 +264,11 @@ function render(){
   if(filt==="wins") tr=tr.filter(x=>num(x.pnl)>0);
   if(filt==="losses") tr=tr.filter(x=>num(x.pnl)!=null&&num(x.pnl)<=0);
   document.querySelectorAll(".filters button").forEach(b=>b.classList.toggle("active",b.dataset.f===filt));
-  document.getElementById("tradesTitle").textContent="Recent Settled / Closed Trades ("+tr.length+")";
+  if(q){const ql=q.toLowerCase();tr=tr.filter(x=>[x.bot,x.title,x.ticker,x.side,x.status,x.settled_et].map(v=>String(v==null?"":v)).join(" ").toLowerCase().includes(ql))}
+  document.getElementById("tradesTitle").textContent="All Settled Trades ("+tr.length+(tr.length!==totalClosed?" of "+totalClosed:"")+")";
   document.getElementById("trades").innerHTML=tr.length?tr.map(x=>'<tr><td>'+esc(x.bot)+'</td><td>'+esc(x.settled_et||x.time||"")+'</td><td>'+link(x.title||x.ticker,x.url)+'</td><td>'+esc(x.side)+'</td><td class="num">'+esc(pick(x,"qty","contracts")??"")+'</td><td class="num">'+px(pick(x,"entry","entry_price"))+'</td><td class="num">'+px(pick(x,"exit","exit_price"))+'</td><td class="num">'+usd(x.cost)+'</td><td class="num '+cls(x.pnl)+'">'+sgn(x.pnl)+'</td><td>'+esc(x.status||"")+'</td></tr>').join(""):empty(10,"No settled trades"+(filt!=="all"?" in this filter":" yet"));
   const pnl=tr.reduce((s,x)=>s+(num(x.pnl)||0),0);
-  document.getElementById("tradesNote").textContent="Showing "+tr.length+" of "+totalClosed+" recent closed trades (latest 15 per account). Total settled for this selection: "+(settled==null?"—":settled)+" · P&L shown "+sgn(pnl);
+  document.getElementById("tradesNote").textContent="Showing all "+tr.length+" settled trades"+(sel?" for "+shortName(sel):" across all "+keys.length+" accounts")+(tr.length!==totalClosed?" (filtered from "+totalClosed+")":"")+", newest first · Settled count for this selection: "+(settled==null?"—":settled)+" · P&L shown "+sgn(pnl);
 }
 function empty(n,msg){return '<tr><td colspan="'+n+'" class="empty">'+msg+'</td></tr>'}
 
@@ -270,6 +276,7 @@ document.getElementById("refreshBtn").addEventListener("click",()=>load(true));
 document.getElementById("backBtn").addEventListener("click",()=>{select("all");window.scrollTo({top:0,behavior:"smooth"})});
 document.getElementById("acctPills").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(b)select(b.dataset.k)});
 document.getElementById("grid").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(b)select(b.dataset.k)});
+document.getElementById("tradeSearch").addEventListener("input",e=>{q=e.target.value.trim();if(DATA)render()});
 document.querySelector(".filters").addEventListener("click",e=>{const b=e.target.closest("[data-f]");if(b)setFilter(b.dataset.f)});
 window.addEventListener("hashchange",()=>{const k=location.hash.slice(1);selected=k||"all";render()});
 if(location.hash.length>1) selected=location.hash.slice(1);

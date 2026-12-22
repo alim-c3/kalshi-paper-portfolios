@@ -65,7 +65,7 @@
   }
   .age-pill.stale { color: var(--amber); border-color: rgba(245,158,11,0.4); background: var(--amber-bg); }
 
-  .actions { display: flex; align-items: center; gap: 8px; }
+  .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   button.btn {
     appearance: none; cursor: pointer; font-family: var(--sans); font-size: 0.82rem; font-weight: 600;
     background: var(--surface-2); color: var(--text); border: 1px solid var(--border-hi);
@@ -219,6 +219,38 @@
   .mkt-sub { font-family: var(--mono); font-size: 0.7rem; color: var(--dim); margin-top: 2px; }
 
   .empty { padding: 28px 16px; text-align: center; color: var(--dim); font-size: 0.84rem; }
+  /* Latest Settlements modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,0.65);
+    display: none; align-items: flex-start; justify-content: center; padding: 40px 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    background: #0f141d; border: 1px solid var(--border-hi); border-radius: 14px;
+    width: min(1180px, 100%); max-height: calc(100vh - 80px); display: flex; flex-direction: column;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.55); overflow: hidden;
+  }
+  .modal-top {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    padding: 14px 18px; border-bottom: 1px solid var(--border); background: rgba(255,255,255,0.02);
+  }
+  .modal-title { font-size: 1rem; font-weight: 700; margin-right: auto; }
+  .modal-stats { display: flex; gap: 14px; flex-wrap: wrap; font-family: var(--mono); font-size: 0.78rem; color: var(--muted); }
+  .modal-stats strong { color: var(--text); font-weight: 700; }
+  .modal-close {
+    appearance: none; cursor: pointer; background: var(--surface-2); color: var(--muted);
+    border: 1px solid var(--border-hi); border-radius: 8px; width: 32px; height: 32px;
+    font-size: 1.15rem; line-height: 1; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .modal-close:hover { color: var(--text); background: #1e273b; }
+  .modal-filters {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 10px 18px; border-bottom: 1px solid var(--border);
+  }
+  .modal-filters .grp { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .modal-body { overflow: auto; }
+  @media (max-width: 560px) { .modal-backdrop { padding: 12px 8px; } .modal-card { max-height: calc(100vh - 24px); } }
+
   .err-banner {
     background: var(--red-bg); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5;
     padding: 10px 14px; border-radius: 10px; margin-bottom: 14px; font-size: 0.82rem; display: none;
@@ -258,6 +290,8 @@
     </div>
     <div class="actions">
       <button class="btn" id="refreshBtn" onclick="loadSnapshot(true)">↻ Refresh</button>
+      <button class="btn" id="runNowBtn" onclick="runBotsNow()" style="border-color:rgba(56,189,248,0.45);color:#7dd3fc;background:rgba(56,189,248,0.08)" title="Trigger a fresh bot cycle on GitHub Actions and reload when the snapshot updates">⚡ Run Bots Now</button>
+      <button class="btn" id="latestSettledBtn" onclick="openSettleModal()" title="See the latest settled and exited trades without scrolling">Latest Settlements <span class="count-chip" id="latestSettledChip">0</span></button>
     </div>
   </header>
 
@@ -303,6 +337,30 @@
       </div>
     </div>
     <div class="table-wrap" id="activityWrap"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="settleModal" onclick="if (event.target === this) closeSettleModal()" aria-hidden="true">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settleModalTitle">
+    <div class="modal-top">
+      <div class="modal-title" id="settleModalTitle">Latest Settlements</div>
+      <div class="modal-stats" id="settleModalStats"></div>
+      <button class="modal-close" id="settleModalClose" onclick="closeSettleModal()" aria-label="Close">×</button>
+    </div>
+    <div class="modal-filters">
+      <div class="grp" id="settleBotPills">
+        <button class="pill-btn active" data-smbot="all" onclick="setSettleModalBot('all')">All</button>
+        <button class="pill-btn" data-smbot="v3_revised" onclick="setSettleModalBot('v3_revised')">Revised</button>
+        <button class="pill-btn" data-smbot="v3_weather" onclick="setSettleModalBot('v3_weather')">Weather</button>
+        <button class="pill-btn" data-smbot="v3_favorites" onclick="setSettleModalBot('v3_favorites')">Favorites</button>
+      </div>
+      <div class="grp" id="settleWlPills">
+        <button class="pill-btn active" data-smwl="all" onclick="setSettleModalWL('all')">All</button>
+        <button class="pill-btn" data-smwl="wins" onclick="setSettleModalWL('wins')">Wins</button>
+        <button class="pill-btn" data-smwl="losses" onclick="setSettleModalWL('losses')">Losses</button>
+      </div>
+    </div>
+    <div class="modal-body table-wrap" id="settleModalBody"></div>
   </div>
 </div>
 
@@ -570,6 +628,26 @@ function getSelectedAccounts() {
   return BOT_FILTER === "all" ? accounts : accounts.filter(a => a.key === BOT_FILTER);
 }
 
+function fmtExitReason(t) {
+  const raw = String(t.exit_reason || t.type || "").trim();
+  if (!raw) return "—";
+  const map = {
+    tp_92c: "Take Profit (92¢ cap)",
+    take_profit: "Take Profit",
+    tp_target: "Take Profit",
+    partial_tp: "Partial Take Profit",
+    trail_stop: "Trailing Stop",
+    salvage_stop: "Salvage Stop",
+    salvage: "Salvage Stop",
+    stop_loss: "Stop Loss",
+    SETTLE_WIN: "Settled Win",
+    SETTLE_LOSS: "Settled Loss",
+    SELL: "Early Exit",
+  };
+  if (map[raw]) return map[raw];
+  return raw.replace(/_/g, " ");
+}
+
 function renderActivity() {
   if (!SNAP) return;
   const accs = getSelectedAccounts();
@@ -664,25 +742,6 @@ function renderActivity() {
     wrap.innerHTML = '<div class="empty">No matching settled or exited trades yet.</div>';
     return;
   }
-  function fmtExitReason(t) {
-    const raw = String(t.exit_reason || t.type || "").trim();
-    if (!raw) return "—";
-    const map = {
-      tp_92c: "Take Profit (92¢ cap)",
-      take_profit: "Take Profit",
-      tp_target: "Take Profit",
-      partial_tp: "Partial Take Profit",
-      trail_stop: "Trailing Stop",
-      salvage_stop: "Salvage Stop",
-      salvage: "Salvage Stop",
-      stop_loss: "Stop Loss",
-      SETTLE_WIN: "Settled Win",
-      SETTLE_LOSS: "Settled Loss",
-      SELL: "Early Exit",
-    };
-    if (map[raw]) return map[raw];
-    return raw.replace(/_/g, " ");
-  }
   wrap.innerHTML =
     '<table><thead><tr>' +
       (showBot ? '<th>Bot</th>' : '') +
@@ -754,12 +813,172 @@ async function loadSnapshot(manual=false) {
     renderCards();
     renderEquityChart();
     renderActivity();
+    updateLatestSettledChip();
+    if (SETTLE_MODAL_OPEN) renderSettleModal();
   } catch (e) {
     errEl.textContent = "Snapshot load error: " + e.message;
     errEl.style.display = "block";
   } finally {
     btn.disabled = false;
     btn.textContent = "↻ Refresh";
+  }
+}
+
+
+let SETTLE_MODAL_BOT = "all";
+let SETTLE_MODAL_WL = "all";
+let SETTLE_MODAL_OPEN = false;
+
+function allSettledRows() {
+  const rows = [];
+  for (const a of (SNAP?.accounts || [])) {
+    const label = BOT_META[a.key]?.short || a.key;
+    for (const t of (a.recent_settled || [])) rows.push({ bot: label, botKey: a.key, ...t });
+  }
+  rows.sort((a, b) => String(b.utc || b.eastern || "").localeCompare(String(a.utc || a.eastern || "")));
+  return rows;
+}
+
+function updateLatestSettledChip() {
+  const chip = document.getElementById("latestSettledChip");
+  if (chip) chip.textContent = SNAP ? String(allSettledRows().length) : "0";
+}
+
+function renderSettleModal() {
+  if (!SETTLE_MODAL_OPEN) return;
+  const body = document.getElementById("settleModalBody");
+  const stats = document.getElementById("settleModalStats");
+  document.querySelectorAll("#settleBotPills .pill-btn").forEach(b => b.classList.toggle("active", b.dataset.smbot === SETTLE_MODAL_BOT));
+  document.querySelectorAll("#settleWlPills .pill-btn").forEach(b => b.classList.toggle("active", b.dataset.smwl === SETTLE_MODAL_WL));
+  const showBot = SETTLE_MODAL_BOT === "all";
+  let rows = allSettledRows();
+  if (!showBot) rows = rows.filter(t => t.botKey === SETTLE_MODAL_BOT);
+  if (SETTLE_MODAL_WL === "wins") rows = rows.filter(t => Number(t.pnl || 0) > 0);
+  if (SETTLE_MODAL_WL === "losses") rows = rows.filter(t => Number(t.pnl || 0) < 0);
+  const wins = rows.filter(t => Number(t.pnl || 0) > 0).length;
+  const losses = rows.filter(t => Number(t.pnl || 0) < 0).length;
+  const net = rows.reduce((s, t) => s + Number(t.pnl || 0), 0);
+  stats.innerHTML =
+    '<span>Count <strong>' + rows.length + '</strong></span>' +
+    '<span>W–L <strong><span class="pos">' + wins + '</span>–<span class="neg">' + losses + '</span></strong></span>' +
+    '<span>Net Realized P&amp;L <strong class="' + pnlClass(net) + '">' + fmt$(net, true) + '</strong></span>';
+  if (!rows.length) {
+    body.innerHTML = '<div class="empty">No matching settled or exited trades yet.</div>';
+    return;
+  }
+  body.innerHTML =
+    '<table><thead><tr>' +
+      (showBot ? '<th>Bot</th>' : '') +
+      '<th>Market</th><th>Side</th><th class="num">Qty</th><th class="num">Entry → Exit</th><th class="num">P&amp;L</th><th class="num">Closed</th><th class="num">Entry Time</th><th>Exit Reason</th>' +
+    '</tr></thead><tbody>' +
+    rows.map(t => {
+      const side = String(t.side || "").toUpperCase();
+      const exitPx = t.exit_price != null ? t.exit_price : t.price;
+      const reason = fmtExitReason(t);
+      const titleHtml = t.url ? '<a href="' + esc(t.url) + '" target="_blank" rel="noopener">' + esc(t.title || t.ticker) + '</a>' : esc(t.title || t.ticker);
+      const closedAt = t.settled_et || fmtTimeET(t.eastern || t.utc);
+      const entryAt = t.entry_et || (t.entry_eastern || t.entry_utc ? fmtTimeET(t.entry_eastern || t.entry_utc) : "—");
+      return '<tr>' +
+        (showBot ? '<td><span class="bot-tag">' + esc(t.bot) + '</span></td>' : '') +
+        '<td><div class="mkt-title">' + titleHtml + '</div><div class="mkt-sub">' + esc(t.ticker) + '</div></td>' +
+        '<td><span class="side-pill ' + esc(side) + '">' + esc(side) + '</span></td>' +
+        '<td class="num">' + esc(t.contracts) + '</td>' +
+        '<td class="num">' + fmtC(t.entry_price) + ' → ' + fmtC(exitPx) + '</td>' +
+        '<td class="num ' + pnlClass(t.pnl) + '" style="font-weight:700">' + fmt$(t.pnl, true) + '</td>' +
+        '<td class="num muted">' + esc(closedAt) + '</td>' +
+        '<td class="num muted">' + esc(entryAt) + '</td>' +
+        '<td class="mono muted" style="font-size:0.75rem" title="' + esc(t.exit_reason || t.type || "") + '">' + esc(reason) + '</td>' +
+      '</tr>';
+    }).join("") + '</tbody></table>';
+}
+
+function openSettleModal() {
+  SETTLE_MODAL_OPEN = true;
+  const m = document.getElementById("settleModal");
+  m.classList.add("open");
+  m.setAttribute("aria-hidden", "false");
+  document.body.style.overflow = "hidden";
+  renderSettleModal();
+  document.getElementById("settleModalClose").focus();
+}
+
+function closeSettleModal() {
+  SETTLE_MODAL_OPEN = false;
+  const m = document.getElementById("settleModal");
+  m.classList.remove("open");
+  m.setAttribute("aria-hidden", "true");
+  document.body.style.overflow = "";
+}
+
+function setSettleModalBot(bot) {
+  SETTLE_MODAL_BOT = bot;
+  renderSettleModal();
+}
+
+function setSettleModalWL(wl) {
+  SETTLE_MODAL_WL = wl;
+  renderSettleModal();
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && SETTLE_MODAL_OPEN) closeSettleModal();
+});
+
+const RUN_LABEL = "⚡ Run Bots Now";
+let RUN_BUSY = false;
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+async function runBotsNow() {
+  if (RUN_BUSY) return;
+  RUN_BUSY = true;
+  const btn = document.getElementById("runNowBtn");
+  const errEl = document.getElementById("errBanner");
+  const prevUpdated = SNAP?.updated_at_utc || "";
+  const showErr = (msg) => { errEl.textContent = msg; errEl.style.display = "block"; };
+  const finish = async (label, ms) => {
+    btn.textContent = label;
+    await sleep(ms);
+    btn.textContent = RUN_LABEL;
+    btn.disabled = false;
+    RUN_BUSY = false;
+  };
+  btn.disabled = true;
+  btn.textContent = "Starting…";
+  try {
+    const r = await fetch("/api/refresh", { method: "POST", cache: "no-store", headers: { "Accept": "application/json" } });
+    let res = null;
+    try { res = await r.json(); } catch (_) { res = null; }
+    if (!r.ok || !res || !res.ok) {
+      throw new Error("Run Bots Now failed (HTTP " + r.status + (res && res.error ? ", " + res.error : "") + ")");
+    }
+    if (res.status === "cooldown") {
+      await loadSnapshot(true);
+      await finish("Updated just now", 2500);
+      return;
+    }
+    if (res.status === "dispatched" || res.status === "already_running") {
+      const start = Date.now();
+      const maxMs = 75000;
+      let updated = false;
+      while (Date.now() - start < maxMs) {
+        const elapsed = Math.floor((Date.now() - start) / 1000);
+        btn.textContent = (res.status === "already_running" ? "Bots running… " : "Running bots… ") + elapsed + "s";
+        await sleep(4000);
+        await loadSnapshot(false);
+        if (SNAP?.updated_at_utc && SNAP.updated_at_utc !== prevUpdated) { updated = true; break; }
+      }
+      if (updated) {
+        await finish("✓ Updated", 2500);
+      } else {
+        showErr("Bot cycle was triggered but the snapshot hasn't updated within 75s. It may still be finishing — click ↻ Refresh in a moment.");
+        await finish("Still running…", 2500);
+      }
+      return;
+    }
+    throw new Error("Unexpected response from /api/refresh: " + String(res.status));
+  } catch (e) {
+    showErr(e.message || String(e));
+    await finish(RUN_LABEL, 0);
   }
 }
 

@@ -438,7 +438,7 @@ function renderCards() {
     const stLabel = a.status === "cron_active" ? "LIVE · CRON" : (a.status === "running" ? "LIVE" : String(a.status || "stopped").toUpperCase());
     const activeCls = BOT_FILTER === a.key ? " active" : "";
     const dur = a.cycle_duration_s != null ? Number(a.cycle_duration_s).toFixed(1) + "s cycle" : "—";
-    return '<div class="card' + activeCls + '" onclick="setBotFilter('' + esc(a.key) + '')">' +
+    return '<div class="card' + activeCls + '" data-key="' + esc(a.key) + '" onclick="setBotFilter(this.dataset.key)">' +
       '<div class="card-top">' +
         '<div><div class="card-name">' + esc(meta.short) + '</div><div class="card-desc">' + esc(meta.desc) + '</div></div>' +
         '<span class="status-pill ' + esc(a.status) + '">' + esc(stLabel) + '</span>' +

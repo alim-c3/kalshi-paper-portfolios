@@ -66,13 +66,13 @@
   .age-pill.stale { color: var(--amber); border-color: rgba(245,158,11,0.4); background: var(--amber-bg); }
 
   .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  button.btn {
+  button.btn, a.btn {
     appearance: none; cursor: pointer; font-family: var(--sans); font-size: 0.82rem; font-weight: 600;
     background: var(--surface-2); color: var(--text); border: 1px solid var(--border-hi);
     padding: 8px 14px; border-radius: 9px; display: inline-flex; align-items: center; gap: 6px;
-    transition: background 0.15s, border-color 0.15s;
+    transition: background 0.15s, border-color 0.15s; text-decoration: none;
   }
-  button.btn:hover { background: #1e273b; border-color: #4b5e82; }
+  button.btn:hover, a.btn:hover { background: #1e273b; border-color: #4b5e82; text-decoration: none; }
   button.btn:disabled { opacity: 0.55; cursor: wait; }
 
   .kpi-grid {
@@ -292,6 +292,7 @@
       <button class="btn" id="refreshBtn" onclick="loadSnapshot(true)">↻ Refresh</button>
       <button class="btn" id="runNowBtn" onclick="runBotsNow()" style="border-color:rgba(56,189,248,0.45);color:#7dd3fc;background:rgba(56,189,248,0.08)" title="Trigger a fresh bot cycle on GitHub Actions and reload when the snapshot updates">⚡ Run Bots Now</button>
       <button class="btn" id="latestSettledBtn" onclick="openSettleModal()" title="See the latest settled and exited trades without scrolling">Latest Settlements <span class="count-chip" id="latestSettledChip">0</span></button>
+      <a class="btn" id="weatherScorecardLink" href="https://cursor.com/canvas/store-bf7c9cef-30f0-469f-a527-db41118eb5d6/69f243f5-0842-488b-ab06-f62e32335ae9" target="_blank" rel="noopener noreferrer" title="Open the standalone 24-city Kalshi Daily Weather Scorecard (official NWS CLI graded)">Weather Scorecard ↗</a>
     </div>
   </header>
 

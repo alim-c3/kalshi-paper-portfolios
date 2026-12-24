@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<title>Kalshi V3 Paper Portfolios · Week 2</title>
+<title>Kalshi V3 + V4 Paper Portfolios · Week 2</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <style>
   :root {
@@ -92,8 +92,10 @@
   .muted { color: var(--muted); }
   .mono { font-family: var(--mono); }
 
-  /* 3 Portfolio Cards */
-  .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+  /* Portfolio Cards */
+  .v4-badge { display: inline-block; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.04em; padding: 1px 6px; border: 1px solid; border-radius: 999px; vertical-align: middle; margin-left: 4px; }
+  .pill-btn.v4 { border-style: dashed; }
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
   .card {
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
     padding: 15px 16px; cursor: pointer; transition: border-color 0.15s;
@@ -277,7 +279,7 @@
   <header>
     <div>
       <div class="title-row">
-        <h1>Kalshi V3 Paper Portfolios</h1>
+        <h1>Kalshi V3 + V4 Paper Portfolios</h1>
         <span class="badge live" id="liveBadge"><span class="dot pulse"></span> LIVE</span>
         <span class="badge paper" id="paperBadge">Paper Only · $3,000</span>
       </div>
@@ -325,11 +327,13 @@
     </div>
     <div class="controls-row">
       <div class="bot-filters">
-        <button class="pill-btn active" data-bot="all" onclick="setBotFilter('all')">All 4</button>
+        <button class="pill-btn active" data-bot="all" onclick="setBotFilter('all')">All</button>
         <button class="pill-btn" data-bot="v3_revised" onclick="setBotFilter('v3_revised')">Revised</button>
         <button class="pill-btn" data-bot="v3_weather" onclick="setBotFilter('v3_weather')">Weather</button>
         <button class="pill-btn" data-bot="v3_favorites" onclick="setBotFilter('v3_favorites')">Favorites</button>
         <button class="pill-btn" data-bot="v3_underdog_weather" onclick="setBotFilter('v3_underdog_weather')">Underdog Weather</button>
+        <button class="pill-btn v4" data-bot="computer_one" onclick="setBotFilter('computer_one')">Computer One</button>
+        <button class="pill-btn v4" data-bot="computer_two" onclick="setBotFilter('computer_two')">Computer Two</button>
       </div>
       <div class="settled-filters" id="settledControls" style="display:none">
         <input class="search-input" id="tradeSearch" type="search" placeholder="Search ticker, title, reason…" oninput="renderActivity()">
@@ -356,6 +360,8 @@
         <button class="pill-btn" data-smbot="v3_weather" onclick="setSettleModalBot('v3_weather')">Weather</button>
         <button class="pill-btn" data-smbot="v3_favorites" onclick="setSettleModalBot('v3_favorites')">Favorites</button>
         <button class="pill-btn" data-smbot="v3_underdog_weather" onclick="setSettleModalBot('v3_underdog_weather')">Underdog Weather</button>
+        <button class="pill-btn v4" data-smbot="computer_one" onclick="setSettleModalBot('computer_one')">Computer One</button>
+        <button class="pill-btn v4" data-smbot="computer_two" onclick="setSettleModalBot('computer_two')">Computer Two</button>
       </div>
       <div class="grp" id="settleWlPills">
         <button class="pill-btn active" data-smwl="all" onclick="setSettleModalWL('all')">All</button>
@@ -376,7 +382,9 @@ const BOT_META = {
   v3_revised: { short: "Revised", desc: "Sports spreads · 55–64¢ · 1–3% variable", color: "#3b82f6" },
   v3_weather: { short: "Weather", desc: "24 US °F + 5 EU °C highs · 3% city-day cap", color: "#06b6d4" },
   v3_favorites: { short: "Favorites", desc: "NBA/NCAAB/NFL MLs · 60–82¢ · active exits", color: "#a855f7" },
-  v3_underdog_weather: { short: "Underdog Weather", desc: "Cheap high-temp brackets ≤15¢ (≤20¢ if model−ask ≥8¢) · 0.5–1% · half off at 2.5×", color: "#f59e0b" }
+  v3_underdog_weather: { short: "Underdog Weather", desc: "Cheap high-temp brackets ≤15¢ (≤20¢ if model−ask ≥8¢) · 0.5–1% · half off at 2.5×", color: "#f59e0b" },
+  computer_one: { short: "Computer One", desc: "V4 · NBA Player Props (PTS/AST/REB) multi-factor · ¼–½ Kelly 0.5–2.5% · hold to settlement", color: "#10b981", v4: true },
+  computer_two: { short: "Computer Two", desc: "V4 · Weather Physics + Microstructure · main + underdog sleeves · ¼–⅓ Kelly · hold to settlement", color: "#ec4899", v4: true }
 };
 
 let SNAP = null;
@@ -500,6 +508,7 @@ function renderCards() {
   const accounts = SNAP.accounts || [];
   document.getElementById("cardsGrid").innerHTML = accounts.map(a => {
     const meta = BOT_META[a.key] || { short: a.name, desc: "" };
+    const v4Badge = meta.v4 ? ' <span class="v4-badge" style="border-color:' + meta.color + '66;color:' + meta.color + '">V4</span>' : '';
     const start = Number(a.start_bankroll || 1000);
     const expPct = start ? (Number(a.open_cost || 0) / start) * 100 : 0;
     const ddPct = Number(a.drawdown_pct || 0);
@@ -508,7 +517,7 @@ function renderCards() {
     const dur = a.cycle_duration_s != null ? Number(a.cycle_duration_s).toFixed(1) + "s cycle" : "—";
     return '<div class="card' + activeCls + '" data-key="' + esc(a.key) + '" onclick="setBotFilter(this.dataset.key)">' +
       '<div class="card-top">' +
-        '<div><div class="card-name">' + esc(meta.short) + '</div><div class="card-desc">' + esc(meta.desc) + '</div></div>' +
+        '<div><div class="card-name">' + esc(meta.short) + v4Badge + '</div><div class="card-desc">' + esc(meta.desc) + '</div></div>' +
         '<span class="status-pill ' + esc(a.status) + '">' + esc(stLabel) + '</span>' +
       '</div>' +
       '<div class="card-eq-row">' +

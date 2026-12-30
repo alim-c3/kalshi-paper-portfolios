@@ -440,6 +440,38 @@
  .pf-trades{overflow:visible}
  .pf-total{padding:11px}
 }
+
+/* Amount wagered */
+.ux-list-totals{margin:0 0 10px;padding:10px 14px;gap:8px 16px}
+.ux-total-metrics{display:flex;align-items:flex-start;gap:12px 28px;flex-wrap:wrap;min-width:0}
+.ux-total-metrics .pf-total-value{font-size:1.15rem;line-height:1.25}
+.ux-total-detail{flex:1 1 180px;text-align:right}
+.ux-wager-value{color:#93c5fd;font-family:var(--mono);font-weight:700}
+.ux-trades th.ux-wager-head{color:#bfdbfe}
+@media(min-width:701px){
+ .ux-trades,.pf-trades{overflow-x:auto}
+ .ux-trades td{padding:10px 6px}
+ .ux-trades th{padding:9px 6px}
+ .ux-trades td.ux-wager{background:var(--blue-bg);font-size:.88rem}
+}
+@media(max-width:700px){
+ .ux-trades .ux-trade,.ux-trades .pf-trade{grid-template-columns:repeat(12,minmax(0,1fr));gap:8px 6px}
+ .ux-trades .ux-trade>td{order:2;grid-column:auto / span 3;align-self:center}
+ .ux-trades .pf-trade-open>td{grid-column:auto / span 4}
+ .ux-trades .ux-trade>td.ux-market-cell{order:-1;grid-column:1 / -1}
+ .ux-trades .pf-trade>td.pf-account{order:-2;grid-column:1 / -1}
+ .ux-trades .ux-trade>td.ux-contracts-cell{order:1;grid-column:1 / span 3;padding-left:4px}
+ .ux-trades .ux-trade>td.ux-entry-cell{order:1;grid-column:4 / span 3}
+ .ux-trades .ux-trade>td.ux-wager{order:1;grid-column:7 / -1;align-self:stretch;padding:7px 9px;background:var(--blue-bg);border-radius:7px;font-size:1rem}
+ .ux-trades .ux-trade>td.ux-wager .ux-mobile-label{color:#bfdbfe;overflow-wrap:normal}
+ .ux-trades .ux-trade>td.ux-time-cell{order:3;grid-column:1 / -1;padding-top:7px;border-top:1px solid var(--border)}
+ .ux-trades .ux-trade>td.ux-reason{order:4;grid-column:1 / -1}
+ .ux-list-totals{padding:10px 11px;align-items:flex-start}
+ .ux-total-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:8px}
+ .ux-list-totals[data-kind="closed"] .ux-total-metrics{grid-template-columns:1fr 1fr .8fr}
+ .ux-total-metrics .pf-total-value{font-size:1rem;overflow-wrap:anywhere}
+ .ux-total-detail{flex-basis:100%;text-align:left}
+}
 </style>
 </head>
 <body>
@@ -523,6 +555,7 @@
         <button class="pill-btn" data-wl="losses" onclick="setTradeFilter('losses')">Losses</button>
       </div>
     </div>
+    <div id="activityTotals"></div>
     <div class="table-wrap" id="activityWrap"></div>
   </div>
   </div>
@@ -876,16 +909,19 @@ function renderActivity() {
   document.getElementById("settledControls").style.display = ACTIVITY_TAB === "settled" ? "flex" : "none";
 
   const wrap = document.getElementById("activityWrap");
+  const activityTotals=document.getElementById("activityTotals");
 
   if (ACTIVITY_TAB === "open") {
     if (!openRows.length) {
+      activityTotals.innerHTML=uxListTotals(openRows,"open");
       wrap.innerHTML = '<div class="empty">No open positions right now.</div>';
       return;
     }
+    activityTotals.innerHTML=uxListTotals(openRows,"open");
     wrap.innerHTML =
       '<table><thead><tr>' +
         (showBot ? '<th>Bot</th>' : '') +
-        '<th>Market</th><th>Side</th><th class="num">Qty</th><th class="num">Entry</th><th class="num">Mark</th><th class="num">Cost</th><th class="num">Unrealized</th><th class="num">Opened</th>' +
+        '<th>Market</th><th>Side</th><th class="num">Qty</th><th class="num">Entry</th><th class="num">Wagered</th><th class="num">Mark</th><th class="num">Unrealized</th><th class="num">Opened</th>' +
       '</tr></thead><tbody>' +
       openRows.map(p => {
         const tier = p.tier_pct ? ' · ' + Math.round(p.tier_pct * 100) + '%' : '';
@@ -897,8 +933,8 @@ function renderActivity() {
           '<td><span class="side-pill ' + esc(p.side) + '">' + esc(p.side) + '</span></td>' +
           '<td class="num">' + esc(p.contracts) + '</td>' +
           '<td class="num">' + fmtC(p.entry_price) + '</td>' +
+          '<td class="num ux-legacy-wager"><strong class="ux-wager-value">' + fmt$(uxWagered(p,"open")) + '</strong></td>' +
           '<td class="num">' + fmtC(p.mark_bid) + '</td>' +
-          '<td class="num">' + fmt$(p.cost) + '</td>' +
           '<td class="num ' + pnlClass(p.unrealized) + '">' + fmt$(p.unrealized, true) + '</td>' +
           '<td class="num muted">' + esc(p.opened_et || "—") + '</td>' +
         '</tr>';
@@ -908,13 +944,15 @@ function renderActivity() {
 
   if (ACTIVITY_TAB === "resting") {
     if (!restRows.length) {
+      activityTotals.innerHTML=uxListTotals(restRows,"resting");
       wrap.innerHTML = '<div class="empty">No resting paper orders right now.</div>';
       return;
     }
+    activityTotals.innerHTML=uxListTotals(restRows,"resting");
     wrap.innerHTML =
       '<table><thead><tr>' +
         (showBot ? '<th>Bot</th>' : '') +
-        '<th>Market</th><th>Side</th><th class="num">Qty</th><th class="num">Limit</th><th class="num">Cost Est</th><th class="num">Queue</th><th class="num">Placed</th>' +
+        '<th>Market</th><th>Side</th><th class="num">Qty</th><th class="num">Limit</th><th class="num">Wagered (if filled)</th><th class="num">Queue</th><th class="num">Placed</th>' +
       '</tr></thead><tbody>' +
       restRows.map(o => {
         const titleHtml = o.url ? '<a href="' + esc(o.url) + '" target="_blank" rel="noopener">' + esc(o.title || o.ticker) + '</a>' : esc(o.title || o.ticker);
@@ -924,7 +962,7 @@ function renderActivity() {
           '<td><span class="side-pill ' + esc(o.side) + '">' + esc(o.side) + '</span></td>' +
           '<td class="num">' + esc(o.contracts) + '</td>' +
           '<td class="num">' + fmtC(o.limit_price) + '</td>' +
-          '<td class="num">' + fmt$(o.cost_est) + '</td>' +
+          '<td class="num ux-legacy-wager"><strong class="ux-wager-value">' + fmt$(uxWagered(o,"resting")) + '</strong></td>' +
           '<td class="num muted">' + (o.queue_ahead != null ? Math.round(o.queue_ahead).toLocaleString() : "—") + '</td>' +
           '<td class="num muted">' + esc(o.placed_et || "—") + '</td>' +
         '</tr>';
@@ -945,6 +983,7 @@ function renderActivity() {
       (t.bot || "").toLowerCase().includes(q)
     );
   }
+  activityTotals.innerHTML=uxListTotals(settled,"closed");
   if (!settled.length) {
     wrap.innerHTML = '<div class="empty">No matching settled or exited trades yet.</div>';
     return;
@@ -952,7 +991,7 @@ function renderActivity() {
   wrap.innerHTML =
     '<table><thead><tr>' +
       (showBot ? '<th>Bot</th>' : '') +
-      '<th>Market</th><th>Side</th><th class="num">Qty</th><th class="num">Entry → Exit</th><th class="num">P&amp;L</th><th class="num">Closed</th><th class="num">Entry Time</th><th>Exit Reason</th>' +
+      '<th>Market</th><th>Side</th><th class="num">Qty</th><th class="num">Entry → Exit</th><th class="num">Wagered</th><th class="num">P&amp;L</th><th class="num">Closed</th><th class="num">Entry Time</th><th>Exit Reason</th>' +
     '</tr></thead><tbody>' +
     settled.map(t => {
       const side = String(t.side || "").toUpperCase();
@@ -967,6 +1006,7 @@ function renderActivity() {
         '<td><span class="side-pill ' + esc(side) + '">' + esc(side) + '</span></td>' +
         '<td class="num">' + esc(t.contracts) + '</td>' +
         '<td class="num">' + fmtC(t.entry_price) + ' → ' + fmtC(exitPx) + '</td>' +
+          '<td class="num ux-legacy-wager"><strong class="ux-wager-value">' + fmt$(uxWagered(t,"closed")) + '</strong></td>' +
         '<td class="num ' + pnlClass(t.pnl) + '" style="font-weight:700">' + fmt$(t.pnl, true) + '</td>' +
         '<td class="num muted">' + esc(closedAt) + '</td>' +
         '<td class="num muted">' + esc(entryAt) + '</td>' +
@@ -1074,7 +1114,9 @@ function renderSettleModal() {
   stats.innerHTML =
     '<span>Count <strong>' + rows.length + '</strong></span>' +
     '<span>W–L <strong><span class="pos">' + wins + '</span>–<span class="neg">' + losses + '</span></strong></span>' +
-    '<span>Net Realized P&amp;L <strong class="' + pnlClass(net) + '">' + fmt$(net, true) + '</strong></span>';
+    '<span>Total wagered <strong class="ux-wager-value">' + fmt$(rows.reduce((n,t)=>n+Math.round((uxWagered(t,"closed")||0)*100),0)/100) + '</strong></span>' +
+    '<span>Net Realized P&amp;L <strong class="' + pnlClass(net) + '">' + fmt$(net, true) + '</strong></span>' +
+    '<span>ROI <strong class="' + pnlClass(net) + '">' + (()=>{const w=rows.reduce((n,t)=>n+Math.round((uxWagered(t,"closed")||0)*100),0)/100;return fmtPct(w>0?net/w*100:null,true);})() + '</strong></span>';
   if (!rows.length) {
     body.innerHTML = '<div class="empty">No matching settled or exited trades yet.</div>';
     return;
@@ -1082,7 +1124,7 @@ function renderSettleModal() {
   body.innerHTML =
     '<table><thead><tr>' +
       (showBot ? '<th>Bot</th>' : '') +
-      '<th>Market</th><th>Side</th><th class="num">Qty</th><th class="num">Entry → Exit</th><th class="num">P&amp;L</th><th class="num">Closed</th><th class="num">Entry Time</th><th>Exit Reason</th>' +
+      '<th>Market</th><th>Side</th><th class="num">Qty</th><th class="num">Entry → Exit</th><th class="num">Wagered</th><th class="num">P&amp;L</th><th class="num">Closed</th><th class="num">Entry Time</th><th>Exit Reason</th>' +
     '</tr></thead><tbody>' +
     rows.map(t => {
       const side = String(t.side || "").toUpperCase();
@@ -1097,6 +1139,7 @@ function renderSettleModal() {
         '<td><span class="side-pill ' + esc(side) + '">' + esc(side) + '</span></td>' +
         '<td class="num">' + esc(t.contracts) + '</td>' +
         '<td class="num">' + fmtC(t.entry_price) + ' → ' + fmtC(exitPx) + '</td>' +
+          '<td class="num ux-legacy-wager"><strong class="ux-wager-value">' + fmt$(uxWagered(t,"closed")) + '</strong></td>' +
         '<td class="num ' + pnlClass(t.pnl) + '" style="font-weight:700">' + fmt$(t.pnl, true) + '</td>' +
         '<td class="num muted">' + esc(closedAt) + '</td>' +
         '<td class="num muted">' + esc(entryAt) + '</td>' +
@@ -1313,13 +1356,41 @@ function uxMarket(t){
   return '<div class="ux-market">'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+title+' ↗</a>':title)+
     '<div class="mkt-sub">'+esc(t.ticker||"")+'</div></div>';
 }
+function uxWagered(t,kind){
+  if(kind==="resting"){
+    if(!uxNum(t.contracts)||!uxNum(t.limit_price))return uxNum(t.cost_est)?Number(t.cost_est):null;
+    const n=Number(t.contracts),p=Number(t.limit_price);
+    const supplied=[t.expected_maker_fee,t.maker_fee,t.expected_fee].find(uxNum);
+    const fee=supplied!==undefined?Number(supplied):Math.ceil(Number((0.0175*p*(1-p)*n*100).toFixed(8)))/100;
+    return n*p+fee;
+  }
+  const fields=kind==="open"?[t.cost,t.entry_cost]:[t.entry_cost,t.cost];
+  const found=fields.find(uxNum);
+  return found!==undefined?Number(found):null;
+}
+function uxWagerCell(t,kind){
+  return uxCell(kind==="resting"?"Wagered (if filled)":"Wagered",'<strong class="ux-wager-value" title="Includes entry fees">'+fmt$(uxWagered(t,kind))+'</strong>',"num ux-wager");
+}
+function uxListTotals(rows,kind,detail=""){
+  const w=rows.reduce((n,t)=>{const v=uxWagered(t,kind);return n+(v===null?0:Math.round(v*100));},0)/100;
+  const pnl=kind==="resting"?null:rows.reduce((n,t)=>{const v=kind==="open"?t.unrealized:t.pnl;return n+(uxNum(v)?Number(v):0);},0);
+  const metric=(label,value,cls="",name="")=>'<div class="ux-total-metric"'+(name?' data-total="'+name+'"':"")+'><div class="pf-total-label">'+label+'</div><div class="pf-total-value'+(name==="wagered"?" ux-wager-value":"")+' '+cls+'">'+value+'</div></div>';
+  let h=metric(kind==="resting"?"Total wagered (if filled)":"Total wagered",fmt$(w),"ux-wager-value","wagered");
+  h+=metric(kind==="open"?"Total unrealized P&amp;L":kind==="resting"?"Total P&amp;L":"Total realized P&amp;L",fmt$(pnl,true),pnlClass(pnl),"pnl");
+  if(kind==="closed"){
+    const roi=w>0?pnl/w*100:null;
+    h+=metric("ROI",fmtPct(roi,true),pnlClass(roi),"roi");
+  }
+  if(!detail&&kind==="resting")detail="Unfilled orders · not included in open positions";
+  return '<div class="pf-total ux-list-totals" data-kind="'+kind+'"><div class="ux-total-metrics">'+h+'</div>'+(detail?'<div class="pf-total-label ux-total-detail">'+detail+'</div>':"")+'</div>';
+}
 function uxCell(label,html,cls=""){
   return '<td class="'+cls+'"><span class="ux-mobile-label">'+label+'</span>'+html+'</td>';
 }
 function uxTradeTable(rows,kind){
   if(!rows.length)return '<div class="ux-trades"><div class="empty" style="padding:16px">'+(kind==="open"?"No open positions.":kind==="resting"?"No resting orders.":"No closed trades.")+'</div></div>';
   const all=UX_MODAL==="all";
-  const head='<thead><tr><th>Market</th><th>Side</th><th class="num">Contracts</th><th class="num">Entry</th><th class="num">'+(kind==="open"?"Current bid":kind==="resting"?"Status":"Exit / settle")+'</th><th class="num">P&amp;L</th><th class="num">CLV</th><th>Time (ET)</th><th>Exit reason</th></tr></thead>';
+  const head='<thead><tr><th>Market</th><th>Side</th><th class="num">Contracts</th><th class="num">'+(kind==="resting"?"Limit":"Entry")+'</th><th class="num ux-wager-head">'+(kind==="resting"?"Wagered (if filled)":"Wagered")+'</th><th class="num">'+(kind==="open"?"Current bid":kind==="resting"?"Status":"Exit / settle")+'</th><th class="num">P&amp;L</th><th class="num">CLV</th><th>Time (ET)</th><th>Exit reason</th></tr></thead>';
   const body=rows.map(t=>{
     const side=String(t.side||"—").toUpperCase();
     let entry=t.entry_price, exit="—",pnl=null,times="",reason="—";
@@ -1347,9 +1418,10 @@ function uxTradeTable(rows,kind){
       (kind==="open"||(Number.isFinite(tradeMs)&&tradeMs>=UX_POINT.ms));
     return '<tr class="ux-trade'+(near?" ux-near":"")+'">'+
       '<td class="ux-market-cell">'+(all?'<div class="ux-sub" style="margin:0 0 3px">'+esc(t._account)+'</div>':"")+uxMarket(t)+'</td>'+
-      uxCell("Side",'<span class="side-pill '+esc(side)+'">'+esc(side)+'</span>')+
-      uxCell("Contracts",esc(t.contracts??"—"),"num")+
-      uxCell(kind==="resting"?"Limit":"Entry",fmtC(entry),"num")+
+      uxCell("Side",'<span class="side-pill '+esc(side)+'">'+esc(side)+'</span>',"ux-side-cell")+
+      uxCell("Contracts",esc(t.contracts??"—"),"num ux-contracts-cell")+
+      uxCell(kind==="resting"?"Limit":"Entry",fmtC(entry),"num ux-entry-cell")+
+      uxWagerCell(t,kind)+
       uxCell(kind==="open"?"Current bid":kind==="resting"?"Status":"Exit / settle",exit,"num")+
       uxCell(kind==="open"?"Unrealized P&L":"P&L",'<strong>'+fmt$(pnl,true)+'</strong>',"num "+pnlClass(pnl))+
       uxCell("CLV",uxFmtClv(t.clv_kalshi_c),"num "+pnlClass(t.clv_kalshi_c))+
@@ -1428,9 +1500,9 @@ function renderAccountTrades(){
     ["all","All trades"],["open","Open ("+open.length+")"],["closed","Settled / exited ("+closed.length+")"],
     ...(resting.length?[["resting","Resting ("+resting.length+")"]]:[])
   ].map(([k,l])=>'<button type="button" class="pill-btn '+(UX_TAB===k?"active":"")+'" data-ux-tab="'+k+'" aria-pressed="'+(UX_TAB===k)+'">'+l+'</button>').join("")+'</div>';
-  if(UX_TAB==="all"||UX_TAB==="open")html+='<h3 class="ux-group">Open positions ('+open.length+')</h3>'+uxTradeTable(open,"open");
-  if((UX_TAB==="all"&&resting.length)||UX_TAB==="resting")html+='<h3 class="ux-group">Resting orders ('+resting.length+')</h3>'+uxTradeTable(resting,"resting");
-  if(UX_TAB==="all"||UX_TAB==="closed")html+='<h3 class="ux-group">Settled / exited ('+closed.length+')</h3>'+uxTradeTable(closed,"closed");
+  if(UX_TAB==="all"||UX_TAB==="open")html+='<h3 class="ux-group">Open positions ('+open.length+')</h3>'+uxListTotals(open,"open")+uxTradeTable(open,"open");
+  if((UX_TAB==="all"&&resting.length)||UX_TAB==="resting")html+='<h3 class="ux-group">Resting orders ('+resting.length+')</h3>'+uxListTotals(resting,"resting")+uxTradeTable(resting,"resting");
+  if(UX_TAB==="all"||UX_TAB==="closed")html+='<h3 class="ux-group">Settled / exited ('+closed.length+')</h3>'+uxListTotals(closed,"closed")+uxTradeTable(closed,"closed");
   body.innerHTML=html;
   body.scrollTop=scroll;
 }
@@ -1701,19 +1773,20 @@ function pfRows(accounts,kind){
 function pfTable(rows,kind){
  if(!rows.length)return '<div class="ux-trades"><div class="empty">'+(kind==="open"?"No open positions.":"No settled positions.")+'</div></div>';
  const cols=kind==="open"?
-   [["Account",""],["Market",""],["Side",""],["Quantity","num"],["Entry","num"],["Mark / bid","num"],["Cost","num"],["Unrealized P&L","num"],["Opened (ET)",""]]:
-   [["Account",""],["Market",""],["Side",""],["Quantity","num"],["Entry","num"],["Exit / settle","num"],["P&L","num"],["CLV","num"],["Settled (ET)",""],["Exit reason",""]];
+   [["Account",""],["Market",""],["Side",""],["Quantity","num"],["Entry","num"],["Wagered","num ux-wager-head"],["Mark / bid","num"],["Unrealized P&L","num"],["Opened (ET)",""]]:
+   [["Account",""],["Market",""],["Side",""],["Quantity","num"],["Entry","num"],["Wagered","num ux-wager-head"],["Exit / settle","num"],["P&L","num"],["CLV","num"],["Settled (ET)",""],["Exit reason",""]];
  const head='<thead><tr>'+cols.map(([c,k])=>'<th class="'+k+'">'+esc(c)+'</th>').join("")+'</tr></thead>';
  const body=rows.map(t=>{
    const side=String(t.side||"—").toUpperCase();
-   let h='<tr class="ux-trade pf-trade">'+uxCell("Account",esc(t._account),"pf-account")+'<td class="ux-market-cell">'+uxMarket(t)+'</td>'+
-     uxCell("Side",'<span class="side-pill '+esc(side)+'">'+esc(side)+'</span>')+
-     uxCell("Quantity",esc(t.contracts??"—"),"num")+
-     uxCell("Entry",fmtC(t.entry_price),"num");
+   let h='<tr class="ux-trade pf-trade pf-trade-'+kind+'">'+uxCell("Account",esc(t._account),"pf-account")+'<td class="ux-market-cell">'+uxMarket(t)+'</td>'+
+     uxCell("Side",'<span class="side-pill '+esc(side)+'">'+esc(side)+'</span>',"ux-side-cell")+
+     uxCell("Quantity",esc(t.contracts??"—"),"num ux-contracts-cell")+
+     uxCell("Entry",fmtC(t.entry_price),"num ux-entry-cell")+
+     uxWagerCell(t,kind);
    if(kind==="open"){
      let mark=fmtC(t.mark_bid);
      if(t.mark_bid==null&&uxNum(t.mark_value)&&Number(t.contracts)>0)mark=fmtC(Number(t.mark_value)/Number(t.contracts))+'<div class="ux-sub">Mark</div>';
-     h+=uxCell("Mark / bid",mark,"num")+uxCell("Cost",fmt$(t.cost),"num")+
+     h+=uxCell("Mark / bid",mark,"num")+
        uxCell("Unrealized P&L",'<strong>'+fmt$(t.unrealized,true)+'</strong>',"num "+pnlClass(t.unrealized))+
        uxCell("Opened (ET)",uxFmtTime(pfTime(t,kind),t.opened_et||"—"),"ux-time ux-time-cell");
    }else{
@@ -1730,15 +1803,12 @@ function pfTable(rows,kind){
  return '<div class="ux-trades pf-trades"><table>'+head+'<tbody>'+body+'</tbody></table></div>';
 }
 function pfSummary(rows,kind,label){
- const total=rows.reduce((n,t)=>n+Number((kind==="open"?t.unrealized:t.pnl)||0),0);
  let detail=rows.length+(rows.length===1?" position":" positions")+" · "+esc(label)+" · Newest first";
  if(kind==="closed"){
    const w=rows.filter(t=>Number(t.pnl)>0).length,l=rows.filter(t=>Number(t.pnl)<0).length;
    detail+=" · "+w+"W – "+l+"L";
- }else{
-   detail+=" · Cost "+fmt$(rows.reduce((n,t)=>n+Number(t.cost||0),0));
  }
- return '<div class="pf-total"><div><div class="pf-total-label">'+(kind==="open"?"Total unrealized P&L":"Total realized P&L")+'</div><div class="pf-total-value '+pnlClass(total)+'">'+fmt$(total,true)+'</div></div><div class="pf-total-label">'+detail+'</div></div>';
+ return uxListTotals(rows,kind,detail);
 }
 function pfRenderPositions(){
  const a=pfAll().find(x=>x.key===UX_MODAL);

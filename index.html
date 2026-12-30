@@ -409,6 +409,37 @@
  .ux-run{flex-direction:column-reverse;align-items:flex-end;gap:3px}
  header>div:first-child{flex:1;min-width:280px}
 }
+
+.pf-toolbar{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius)}
+.pf-choice{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1 1 280px;max-width:420px}
+.pf-choice label{font-size:.7rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600}
+.pf-toolbar select{width:100%;min-height:42px;background:var(--surface-2);color:var(--text);border:1px solid var(--border-hi);border-radius:8px;padding:8px 10px;font:inherit;font-size:.85rem}
+.pf-actions{display:flex;gap:8px;flex-wrap:wrap}
+.pf-actions .btn{min-height:42px;justify-content:center}
+#activeMain[hidden],#archivedView[hidden]{display:none!important}
+.pf-total{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:13px 15px;margin-bottom:14px}
+.pf-total-label{font-size:.75rem;color:var(--muted)}
+.pf-total-value{font-family:var(--mono);font-size:1.35rem;font-weight:700;margin-top:2px}
+.pf-archive-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:5px}
+.pf-archive-head h2{font-size:1.2rem}
+.pf-archive{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:18px;overflow:hidden}
+.pf-archive .ux-metrics{margin:14px 0;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.pf-trades .ux-account-cell{min-width:85px;font-weight:600}
+.pf-trades{overflow-x:auto}
+@media(max-width:700px){
+ .pf-toolbar{display:grid;grid-template-columns:1fr;gap:10px;padding:10px}
+ .pf-choice{max-width:none;width:100%}
+ .pf-toolbar select{font-size:16px}
+ .pf-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .pf-actions .btn{padding:8px 5px;font-size:.76rem}
+ .pf-actions .btn{font-size:.77rem}
+ .pf-archive{padding:12px 10px}
+ .ux-trades .pf-trade{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .ux-trades .pf-trade td.pf-account{grid-column:1/-1;order:-2}
+ .ux-trades .pf-trade td.ux-market-cell{order:-1}
+ .pf-trades{overflow:visible}
+ .pf-total{padding:11px}
+}
 </style>
 </head>
 <body>
@@ -436,6 +467,18 @@
 
   <div class="err-banner" id="errBanner"></div>
 
+  <div class="pf-toolbar">
+    <div class="pf-choice">
+      <label for="portfolioSelect">Portfolio</label>
+      <select id="portfolioSelect" aria-label="Portfolio"><option value="all">All active portfolios</option></select>
+    </div>
+    <div class="pf-actions">
+      <button type="button" class="btn" id="openPositionsBtn" aria-haspopup="dialog" onclick="openPositionsPanel('open')">Open positions <span class="count-chip" id="pfOpenCount">0</span></button>
+      <button type="button" class="btn" id="settledPositionsBtn" aria-haspopup="dialog" onclick="openPositionsPanel('closed')">Settled positions <span class="count-chip" id="pfSettledCount">0</span></button>
+    </div>
+  </div>
+
+  <div id="activeMain">
   <div class="kpi-grid" id="kpiGrid"></div>
 
   <div id="runMessage" role="status" aria-live="polite"></div>
@@ -467,11 +510,6 @@
     <div class="controls-row">
       <div class="bot-filters">
         <button class="pill-btn active" data-bot="all" onclick="setBotFilter('all')">All</button>
-        <button class="pill-btn" data-bot="v3_revised" onclick="setBotFilter('v3_revised')">Revised</button>
-        <button class="pill-btn" data-bot="v3_favorites" onclick="setBotFilter('v3_favorites')">Favorites</button>
-        <button class="pill-btn" data-bot="v3_underdog_weather" onclick="setBotFilter('v3_underdog_weather')">Underdog Weather</button>
-        <button class="pill-btn v4" data-bot="computer_one" onclick="setBotFilter('computer_one')">Computer One</button>
-        <button class="pill-btn v4" data-bot="computer_two" onclick="setBotFilter('computer_two')">Computer Two</button>
         <button class="pill-btn v5" data-bot="favorites_big_bets" onclick="setBotFilter('favorites_big_bets')">Favorites Big Bets</button>
         <button class="pill-btn v5" data-bot="v5_weather_no" onclick="setBotFilter('v5_weather_no')">V5 Weather NO</button>
         <button class="pill-btn v5" data-bot="v5_weather_locked" onclick="setBotFilter('v5_weather_locked')">V5 Weather Locked</button>
@@ -487,6 +525,8 @@
     </div>
     <div class="table-wrap" id="activityWrap"></div>
   </div>
+  </div>
+  <section id="archivedView" aria-live="polite" hidden></section>
 </div>
 
 <div class="modal-backdrop" id="settleModal" onclick="if (event.target === this) closeSettleModal()" aria-hidden="true">
@@ -499,11 +539,6 @@
     <div class="modal-filters">
       <div class="grp" id="settleBotPills">
         <button class="pill-btn active" data-smbot="all" onclick="setSettleModalBot('all')">All</button>
-        <button class="pill-btn" data-smbot="v3_revised" onclick="setSettleModalBot('v3_revised')">Revised</button>
-        <button class="pill-btn" data-smbot="v3_favorites" onclick="setSettleModalBot('v3_favorites')">Favorites</button>
-        <button class="pill-btn" data-smbot="v3_underdog_weather" onclick="setSettleModalBot('v3_underdog_weather')">Underdog Weather</button>
-        <button class="pill-btn v4" data-smbot="computer_one" onclick="setSettleModalBot('computer_one')">Computer One</button>
-        <button class="pill-btn v4" data-smbot="computer_two" onclick="setSettleModalBot('computer_two')">Computer Two</button>
         <button class="pill-btn v5" data-smbot="favorites_big_bets" onclick="setSettleModalBot('favorites_big_bets')">Favorites Big Bets</button>
         <button class="pill-btn v5" data-smbot="v5_weather_no" onclick="setSettleModalBot('v5_weather_no')">V5 Weather NO</button>
         <button class="pill-btn v5" data-smbot="v5_weather_locked" onclick="setSettleModalBot('v5_weather_locked')">V5 Weather Locked</button>
@@ -949,8 +984,10 @@ function setActivityTab(tab) {
 function setBotFilter(bot) {
   BOT_FILTER = (BOT_FILTER === bot && bot !== "all") ? "all" : bot;
   document.querySelectorAll(".bot-filters .pill-btn").forEach(b => b.classList.toggle("active", b.dataset.bot === BOT_FILTER));
+  PORTFOLIO_SELECTION=BOT_FILTER;
   renderCards();
   renderActivity();
+  pfRender();
 }
 
 function setTradeFilter(f) {
@@ -979,7 +1016,8 @@ async function loadSnapshot(manual=false) {
       data = await r2.json();
     }
     if (seq !== UX_LOAD_SEQ) return true;
-    SNAP = data;
+    SNAP = pfNormalize(data);
+    pfPrepareSelection();
     errEl.style.display = "none";
     renderHeader();
     renderKPIs();
@@ -988,6 +1026,7 @@ async function loadSnapshot(manual=false) {
     renderActivity();
     updateLatestSettledChip();
     if (SETTLE_MODAL_OPEN) renderSettleModal();
+    pfRender();
     if (UX_MODAL) renderAccountTrades();
     uxUpdateTimes();
     return true;
@@ -1105,6 +1144,8 @@ const UX_MONTHS = {jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,
 const UX_PARTS = new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",second:"numeric",hourCycle:"h23"});
 const UX_DISPLAY = new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
 let UX_DEADLINES = {};
+let UX_VIEW = null;
+let PORTFOLIO_SELECTION = "all";
 let UX_LATEST_RUN = null;
 let UX_MODAL = null;
 let UX_TAB = "all";
@@ -1160,6 +1201,7 @@ function uxAgo(t) {
 function uxName(a){return (BOT_META[a.key]&&BOT_META[a.key].short)||a.name||a.key;}
 function uxStatus(a) {
   const raw=String(a.status||"").toLowerCase();
+  if(a.archived===true||raw==="archived")return {cls:"stopped",label:"Archived · read-only",title:"Final archived record. Excluded from active totals.",active:false};
   let deadline=NaN;
   for(const k of ["run_until","runUntil","deadline","until","ends_at"]){
     if(a[k]!=null){deadline=uxTime(a[k]);if(Number.isFinite(deadline))break;}
@@ -1226,7 +1268,7 @@ function renderKPIs(){
   const todayTrades=accounts.flatMap(a=>a.recent_settled||[]).filter(x=>{const tm=uxTime(uxClosedTime(x));return tm>=midnight&&tm<Date.now()+60000;});
   const todayReal=todayTrades.reduce((s,x)=>s+Number(x.pnl||0),0);
   const metrics=[
-    {label:"Total equity",val:fmt$(equity),sub:accounts.length+" accounts · from "+fmt$(start).replace(".00",""),cls:""},
+    {label:"Active equity",val:fmt$(equity),sub:accounts.length+" active accounts · from "+fmt$(start).replace(".00",""),cls:""},
     {label:"Total P&L",val:fmt$(pnl,true),sub:fmtPct(start?pnl/start*100:null,true)+" overall",cls:pnlClass(pnl)},
     {label:"Realized P&L",val:fmt$(t.realized,true),sub:(t.wins||0)+"W – "+(t.losses||0)+"L · "+(t.open_count||0)+" open",cls:pnlClass(t.realized)},
     {label:"Today's P&L (ET)",val:today===null?"—":fmt$(today,true),sub:today===null?"History unavailable":fmt$(todayReal,true)+" realized today",cls:pnlClass(today)}
@@ -1257,7 +1299,7 @@ function renderKPIs(){
   }).join("");
   document.getElementById("kpiGrid").innerHTML=
     '<div class="ux-metrics">'+metrics.map(k=>'<div class="ux-metric"><div class="kpi-label">'+k.label+'</div><div class="kpi-val '+k.cls+'">'+k.val+'</div><div class="kpi-sub">'+k.sub+'</div></div>').join("")+'</div>'+
-    '<div class="ux-summary-head"><strong style="color:var(--text)">Accounts</strong><span>'+active+' taking new bets · '+(accounts.length-active)+' settling only / inactive · Select an account to see trades</span></div>'+
+    '<div class="ux-summary-head"><strong style="color:var(--text)">Active accounts</strong><span>'+active+' taking new bets · '+(accounts.length-active)+' settling only / inactive · Select an account to see trades</span></div>'+
     '<table class="ux-table"><thead><tr><th>Account</th><th>Status</th><th class="num">Equity</th><th class="num">P&amp;L</th><th class="num">W–L</th><th class="num">Open</th><th class="num">Avg CLV</th><th class="num">Last run</th></tr></thead><tbody>'+rows+'</tbody></table>';
 }
 
@@ -1351,7 +1393,8 @@ function uxCombined(){
 }
 function renderAccountTrades(){
   if(!UX_MODAL||!SNAP)return;
-  const a=(SNAP.accounts||[]).find(x=>x.key===UX_MODAL);
+  if(UX_VIEW){pfRenderPositions();return;}
+  const a=pfAll().find(x=>x.key===UX_MODAL);
   if(!a&&UX_MODAL!=="all"){closeAccountTrades();return;}
   const accounts=a?[a]:(SNAP.accounts||[]);
   const collect=k=>accounts.flatMap(ac=>(ac[k]||[]).map(t=>({...t,_account:uxName(ac)})));
@@ -1359,9 +1402,9 @@ function renderAccountTrades(){
   closed.sort((x,y)=>uxTime(uxClosedTime(y))-uxTime(uxClosedTime(x)));
   const body=document.getElementById("uxPanelBody");
   const scroll=body.scrollTop;
-  document.getElementById("uxPanelTitle").textContent=(a?uxName(a):"All accounts")+" · Trades";
+  document.getElementById("uxPanelTitle").textContent=(a?uxName(a):"All active accounts")+" · Trades";
   const sel=document.getElementById("uxAccountSelect");
-  sel.innerHTML='<option value="all">All accounts</option>'+(SNAP.accounts||[]).map(x=>'<option value="'+esc(x.key)+'">'+esc(uxName(x))+'</option>').join("");
+  pfSetOptions(sel);
   sel.value=UX_MODAL;
   const t=a||SNAP.totals||{};
   let stats="";
@@ -1370,6 +1413,7 @@ function renderAccountTrades(){
     stats='<span class="ux-st '+st.cls+'" title="'+esc(st.title)+'">'+esc(st.label)+'</span>';
     stats+='<span>Equity <strong>'+fmt$(a.equity)+'</strong></span><span>P&amp;L <strong class="'+pnlClass(a.mtm_pnl)+'">'+fmt$(a.mtm_pnl,true)+' ('+fmtPct(a.mtm_roi_pct,true)+')</strong></span>';
     stats+='<span>W–L <strong>'+(a.wins||0)+'–'+(a.losses||0)+'</strong></span><span>Avg CLV <strong class="'+pnlClass(c.value)+'">'+uxFmtClv(c.value)+'</strong></span>';
+    if(a.archived)stats+='<span>Realized <strong>'+fmt$(a.realized,true)+'</strong></span><span>Last trade <strong>'+uxFmtTime(a.last_trade_utc)+'</strong></span>';
     if(st.title)stats+='<span>'+esc(st.title)+'</span>';
   }else{
     stats='<span>Equity <strong>'+fmt$(t.equity)+'</strong></span><span>P&amp;L <strong class="'+pnlClass(t.mtm_pnl)+'">'+fmt$(t.mtm_pnl,true)+'</strong></span>';
@@ -1390,8 +1434,9 @@ function renderAccountTrades(){
   body.innerHTML=html;
   body.scrollTop=scroll;
 }
-function openAccountTrades(key,point=null){
+function openAccountTrades(key,point=null,view=null){
   if(!SNAP)return;
+  UX_VIEW=view;
   const wasOpen=Boolean(UX_MODAL);
   if(!wasOpen)UX_RETURN_FOCUS=document.activeElement;
   UX_MODAL=key;UX_POINT=point;UX_TAB="all";
@@ -1405,7 +1450,7 @@ function openAccountTrades(key,point=null){
 function closeAccountTrades(){
   if(!UX_MODAL)return;
   const key=UX_MODAL;
-  UX_MODAL=null;UX_POINT=null;
+  UX_MODAL=null;UX_POINT=null;UX_VIEW=null;
   const m=document.getElementById("accountModal");
   m.classList.remove("open");m.setAttribute("aria-hidden","true");
   document.body.style.overflow=SETTLE_MODAL_OPEN?"hidden":"";
@@ -1469,7 +1514,10 @@ function uxOpenCombined(e){
   document.getElementById("uxClose").addEventListener("click",closeAccountTrades);
   m.addEventListener("pointerdown",e=>{UX_DOWN_OUTSIDE=e.target===m;});
   m.addEventListener("click",e=>{if(e.target===m&&UX_DOWN_OUTSIDE)closeAccountTrades();UX_DOWN_OUTSIDE=false;});
-  document.getElementById("uxAccountSelect").addEventListener("change",e=>openAccountTrades(e.target.value,null));
+  document.getElementById("uxAccountSelect").addEventListener("change",e=>{
+    if(UX_VIEW){pfSelect(e.target.value);openAccountTrades(e.target.value,null,UX_VIEW);}
+    else openAccountTrades(e.target.value,null);
+  });
   document.addEventListener("keydown",e=>{
     if(UX_MODAL){
       if(e.key==="Escape"){e.preventDefault();closeAccountTrades();return;}
@@ -1597,6 +1645,184 @@ async function runBotsNow(){
     RUN_BUSY=false;btn.disabled=false;btn.textContent=RUN_LABEL;
     uxRefreshStatus();
   }
+}
+
+
+/* Portfolio selection, archived read-only view, and position panels */
+function pfAll(){return (SNAP&&(SNAP._allAccounts||SNAP.accounts))||[];}
+function pfIsArchived(a){return Boolean(a&&(a.archived===true||a.status==="archived"));}
+function pfNormalize(data){
+ const all=data.accounts||[];
+ const active=all.filter(a=>!pfIsArchived(a));
+ const out={...data,accounts:active,_allAccounts:all};
+ if(active.length!==all.length){
+   const good=active.filter(a=>a.status!=="read_error");
+   const sum=k=>good.reduce((n,a)=>n+Number(a[k]||0),0);
+   const start=sum("start_bankroll"),equity=sum("equity"),wins=sum("wins"),losses=sum("losses");
+   const t={...(data.totals||{}),starting_capital:start,equity,mtm_pnl:equity-start,
+     mtm_roi_pct:start?(equity-start)/start*100:null,cash:sum("cash"),open_cost:sum("open_cost"),
+     realized:sum("realized"),open_count:sum("open_count"),resting_count:sum("resting_count"),
+     settled:sum("settled"),wins,losses,win_rate_pct:wins+losses?wins/(wins+losses)*100:null,
+     bots_running:good.filter(a=>["running","cron_active"].includes(a.status)).length,bots_total:active.length};
+   Object.assign(t,{startingCapital:t.starting_capital,mtmPnl:t.mtm_pnl,mtmRoiPct:t.mtm_roi_pct,
+     openCost:t.open_cost,openCount:t.open_count,pendingCount:t.resting_count});
+   out.totals=t;
+ }
+ return out;
+}
+function pfPrepareSelection(){
+ if(PORTFOLIO_SELECTION!=="all"&&!pfAll().some(a=>a.key===PORTFOLIO_SELECTION))PORTFOLIO_SELECTION="all";
+ const a=pfAll().find(x=>x.key===PORTFOLIO_SELECTION);
+ BOT_FILTER=a&&!pfIsArchived(a)?a.key:"all";
+ if(SETTLE_MODAL_BOT!=="all"&&!SNAP.accounts.some(x=>x.key===SETTLE_MODAL_BOT))SETTLE_MODAL_BOT="all";
+}
+function pfSetOptions(sel){
+ const opt=a=>'<option value="'+esc(a.key)+'">'+esc(uxName(a))+'</option>';
+ const active=(SNAP?.accounts||[]),archived=pfAll().filter(pfIsArchived);
+ const html='<option value="all">All active portfolios</option>'+
+   '<optgroup label="Active">'+active.map(opt).join("")+'</optgroup>'+
+   (archived.length?'<optgroup label="Archived">'+archived.map(opt).join("")+'</optgroup>':"");
+ if(sel.innerHTML!==html)sel.innerHTML=html;
+}
+function pfSelectedAccounts(){
+ if(PORTFOLIO_SELECTION==="all")return SNAP?.accounts||[];
+ return pfAll().filter(a=>a.key===PORTFOLIO_SELECTION);
+}
+function pfTime(t,kind){return kind==="open"?(t.opened_utc||t.entry_utc||t.opened_et):(uxClosedTime(t));}
+function pfRows(accounts,kind){
+ const rows=accounts.flatMap(a=>(a[kind==="open"?"open_positions":"recent_settled"]||[]).map(t=>({...t,_account:uxName(a),_key:a.key})));
+ return rows.sort((x,y)=>{
+   const a=uxTime(pfTime(x,kind)),b=uxTime(pfTime(y,kind));
+   if(!Number.isFinite(a))return Number.isFinite(b)?1:0;
+   if(!Number.isFinite(b))return -1;
+   return b-a;
+ });
+}
+function pfTable(rows,kind){
+ if(!rows.length)return '<div class="ux-trades"><div class="empty">'+(kind==="open"?"No open positions.":"No settled positions.")+'</div></div>';
+ const cols=kind==="open"?
+   [["Account",""],["Market",""],["Side",""],["Quantity","num"],["Entry","num"],["Mark / bid","num"],["Cost","num"],["Unrealized P&L","num"],["Opened (ET)",""]]:
+   [["Account",""],["Market",""],["Side",""],["Quantity","num"],["Entry","num"],["Exit / settle","num"],["P&L","num"],["CLV","num"],["Settled (ET)",""],["Exit reason",""]];
+ const head='<thead><tr>'+cols.map(([c,k])=>'<th class="'+k+'">'+esc(c)+'</th>').join("")+'</tr></thead>';
+ const body=rows.map(t=>{
+   const side=String(t.side||"—").toUpperCase();
+   let h='<tr class="ux-trade pf-trade">'+uxCell("Account",esc(t._account),"pf-account")+'<td class="ux-market-cell">'+uxMarket(t)+'</td>'+
+     uxCell("Side",'<span class="side-pill '+esc(side)+'">'+esc(side)+'</span>')+
+     uxCell("Quantity",esc(t.contracts??"—"),"num")+
+     uxCell("Entry",fmtC(t.entry_price),"num");
+   if(kind==="open"){
+     let mark=fmtC(t.mark_bid);
+     if(t.mark_bid==null&&uxNum(t.mark_value)&&Number(t.contracts)>0)mark=fmtC(Number(t.mark_value)/Number(t.contracts))+'<div class="ux-sub">Mark</div>';
+     h+=uxCell("Mark / bid",mark,"num")+uxCell("Cost",fmt$(t.cost),"num")+
+       uxCell("Unrealized P&L",'<strong>'+fmt$(t.unrealized,true)+'</strong>',"num "+pnlClass(t.unrealized))+
+       uxCell("Opened (ET)",uxFmtTime(pfTime(t,kind),t.opened_et||"—"),"ux-time ux-time-cell");
+   }else{
+     let reason=fmtExitReason(t);
+     if(t.type==="SETTLE"&&!t.exit_reason)reason=Number(t.pnl)>0?"Settled win":Number(t.pnl)<0?"Settled loss":"Settled";
+     h+=uxCell("Exit / settle",fmtC(t.exit_price??t.price),"num")+
+       uxCell("P&L",'<strong>'+fmt$(t.pnl,true)+'</strong>',"num "+pnlClass(t.pnl))+
+       uxCell("CLV",uxFmtClv(t.clv_kalshi_c),"num "+pnlClass(t.clv_kalshi_c))+
+       uxCell("Settled (ET)",uxFmtTime(pfTime(t,kind),t.settled_et||"—"),"ux-time ux-time-cell")+
+       uxCell("Exit reason",esc(reason),"ux-reason");
+   }
+   return h+'</tr>';
+ }).join("");
+ return '<div class="ux-trades pf-trades"><table>'+head+'<tbody>'+body+'</tbody></table></div>';
+}
+function pfSummary(rows,kind,label){
+ const total=rows.reduce((n,t)=>n+Number((kind==="open"?t.unrealized:t.pnl)||0),0);
+ let detail=rows.length+(rows.length===1?" position":" positions")+" · "+esc(label)+" · Newest first";
+ if(kind==="closed"){
+   const w=rows.filter(t=>Number(t.pnl)>0).length,l=rows.filter(t=>Number(t.pnl)<0).length;
+   detail+=" · "+w+"W – "+l+"L";
+ }else{
+   detail+=" · Cost "+fmt$(rows.reduce((n,t)=>n+Number(t.cost||0),0));
+ }
+ return '<div class="pf-total"><div><div class="pf-total-label">'+(kind==="open"?"Total unrealized P&L":"Total realized P&L")+'</div><div class="pf-total-value '+pnlClass(total)+'">'+fmt$(total,true)+'</div></div><div class="pf-total-label">'+detail+'</div></div>';
+}
+function pfRenderPositions(){
+ const a=pfAll().find(x=>x.key===UX_MODAL);
+ if(!a&&UX_MODAL!=="all"){closeAccountTrades();return;}
+ const kind=UX_VIEW,accounts=a?[a]:(SNAP.accounts||[]);
+ const rows=pfRows(accounts,kind);
+ document.getElementById("uxPanelTitle").textContent=kind==="open"?"Open positions":"Settled positions";
+ const sel=document.getElementById("uxAccountSelect");
+ pfSetOptions(sel);sel.value=UX_MODAL;
+ const body=document.getElementById("uxPanelBody"),scroll=body.scrollTop;
+ const label=a?uxName(a)+(a.archived?" (archived, read-only)":""):"All active portfolios";
+ body.innerHTML=pfSummary(rows,kind,label)+
+   '<div class="ux-tabs" role="group" aria-label="Position type">'+
+   '<button type="button" class="pill-btn '+(kind==="open"?"active":"")+'" aria-pressed="'+(kind==="open")+'" data-pf-view="open">Open positions</button>'+
+   '<button type="button" class="pill-btn '+(kind==="closed"?"active":"")+'" aria-pressed="'+(kind==="closed")+'" data-pf-view="closed">Settled positions</button></div>'+
+   pfTable(rows,kind);
+ body.scrollTop=scroll;
+}
+function openPositionsPanel(kind){
+ if(!SNAP)return;
+ openAccountTrades(PORTFOLIO_SELECTION,null,kind);
+}
+function pfRender(){
+ if(!SNAP)return;
+ const sel=document.getElementById("portfolioSelect");
+ pfSetOptions(sel);sel.value=PORTFOLIO_SELECTION;
+ const accounts=pfSelectedAccounts();
+ document.getElementById("pfOpenCount").textContent=accounts.reduce((n,a)=>n+(a.open_positions||[]).length,0);
+ document.getElementById("pfSettledCount").textContent=accounts.reduce((n,a)=>n+(a.recent_settled||[]).length,0);
+ document.querySelectorAll(".bot-filters .pill-btn").forEach(b=>b.classList.toggle("active",b.dataset.bot===BOT_FILTER));
+ const a=pfAll().find(x=>x.key===PORTFOLIO_SELECTION);
+ const archived=pfIsArchived(a);
+ document.getElementById("activeMain").hidden=archived;
+ const view=document.getElementById("archivedView");
+ view.hidden=!archived;
+ // Honour active selections in the account overview as well.
+ document.querySelectorAll("#kpiGrid .ux-account-row,#cardsGrid .card").forEach(el=>{
+   const key=el.dataset.account||el.dataset.key;
+   if(a&&!archived&&key!==a.key)el.style.display="none";else el.style.display="";
+ });
+ if(!archived){view.innerHTML="";return;}
+ const c=uxClv(a),closed=pfRows([a],"closed"),open=pfRows([a],"open");
+ const metric=(label,value,sub,cls="")=>'<div class="ux-metric"><div class="kpi-label">'+label+'</div><div class="kpi-val '+cls+'">'+value+'</div><div class="kpi-sub">'+sub+'</div></div>';
+ let chart=uxPanelChart(uxCurve(a).filter(p=>Number.isFinite(p.ms)),Number(a.start_bankroll||1000));
+ chart=chart.replace('id="uxPanelChart"','id="pfArchivedChart"').replace("Select a point to highlight trades held at that time","");
+ view.innerHTML='<div class="pf-archive" data-archived-view="'+esc(a.key)+'">'+
+   '<div class="pf-archive-head"><h2>'+esc(uxName(a))+' <span class="ux-st stopped">Archived · read-only</span></h2>'+
+   '<button type="button" class="btn" id="pfBack">Back to active portfolios</button></div>'+
+   '<div class="card-desc">'+esc(BOT_META[a.key]?.desc||a.name||"")+'</div>'+
+   '<div class="ux-sub">Last trade: '+uxFmtTime(a.last_trade_utc)+' · Final cycle: '+uxFmtTime(a.last_cycle_et,a.last_cycle_et||"—")+' · Not included in active totals</div>'+
+   '<div class="ux-metrics">'+
+     metric("Final equity",fmt$(a.equity),"Started with "+fmt$(a.start_bankroll))+
+     metric("Realized P&L",fmt$(a.realized,true),fmtPct(a.mtm_roi_pct,true)+" overall",pnlClass(a.realized))+
+     metric("Wins – losses",(a.wins||0)+"–"+(a.losses||0),(a.settled||0)+" closed positions")+
+     metric("Average CLV",uxFmtClv(c.value),esc(c.n||0)+" trades with CLV",pnlClass(c.value))+
+   '</div><h3 class="ux-group">Equity curve</h3>'+chart+
+   (open.length?'<h3 class="ux-group">Open positions</h3>'+pfSummary(open,"open",uxName(a))+pfTable(open,"open"):"")+
+   '<h3 class="ux-group">Settled positions ('+closed.length+')</h3>'+pfSummary(closed,"closed",uxName(a))+pfTable(closed,"closed")+
+   '</div>';
+ document.getElementById("pfBack").addEventListener("click",()=>pfSelect("all"));
+}
+function pfSelect(key){
+ if(!SNAP)return;
+ PORTFOLIO_SELECTION=key;
+ pfPrepareSelection();
+ renderCards();renderActivity();pfRender();
+}
+document.getElementById("portfolioSelect").addEventListener("change",e=>pfSelect(e.target.value));
+document.getElementById("uxPanelBody").addEventListener("click",e=>{
+ const b=e.target.closest("[data-pf-view]");
+ if(b){UX_VIEW=b.dataset.pfView;renderAccountTrades();}
+});
+for(const name of ["renderKPIs","renderCards"]){
+ // Status polling also rerenders these sections.
+ if(name==="renderKPIs"){const f=renderKPIs;renderKPIs=function(){const r=f();pfApplyActiveFilter();return r;};}
+ else{const f=renderCards;renderCards=function(){const r=f();pfApplyActiveFilter();return r;};}
+}
+function pfApplyActiveFilter(){
+ if(!SNAP)return;
+ const a=pfAll().find(x=>x.key===PORTFOLIO_SELECTION);
+ document.querySelectorAll("#kpiGrid .ux-account-row,#cardsGrid .card").forEach(el=>{
+   const key=el.dataset.account||el.dataset.key;
+   el.style.display=a&&!pfIsArchived(a)&&key!==a.key?"none":"";
+ });
 }
 
 const uxOriginalUpdateAge=updateAge;

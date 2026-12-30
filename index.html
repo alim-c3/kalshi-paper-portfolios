@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<title>Kalshi V3 + V4 Paper Portfolios · Week 2</title>
+<title>Kalshi Paper Portfolios</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <style>
   :root {
@@ -273,6 +273,142 @@
     .mkt-title { max-width: 210px; font-size: 0.78rem; }
     th, td { padding: 8px 9px; }
   }
+
+  /* Compact overview and account trade panel */
+  header { align-items: center; margin-bottom: 12px; padding-bottom: 12px; }
+  #kpiGrid { display: block; margin-bottom: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .ux-metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); border-bottom: 1px solid var(--border); }
+  .ux-metric { padding: 14px 16px; border-right: 1px solid var(--border); min-width: 0; }
+  .ux-metric:last-child { border-right: 0; }
+  .ux-metric .kpi-val { font-size: 1.4rem; }
+  .ux-summary-head { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 16px; color:var(--muted); font-size:.75rem; flex-wrap:wrap; }
+  .ux-table { font-size:.78rem; }
+  .ux-table th { padding:7px 12px; font-size:.65rem; }
+  .ux-table td { padding:8px 12px; }
+  .ux-account-row { cursor:pointer; }
+  .ux-account-row:hover td { background:var(--surface-2); }
+  .ux-link-btn { background:none; border:0; padding:0; color:var(--text); font:inherit; font-weight:650; cursor:pointer; text-align:left; }
+  .ux-link-btn:hover { color:#93c5fd; text-decoration:underline; }
+  .status-pill.settling_only { color:var(--amber); background:var(--amber-bg); border:1px solid rgba(245,158,11,.35); }
+  .ux-st { display:inline-flex; align-items:center; font-size:.68rem; font-weight:600; border-radius:999px; padding:2px 7px; white-space:nowrap; }
+  .ux-st.active { color:var(--green); background:var(--green-bg); }
+  .ux-st.settling_only { color:var(--amber); background:var(--amber-bg); }
+  .ux-st.stopped { color:var(--muted); background:var(--surface-2); }
+  .ux-run { display:flex; flex-direction:column; align-items:flex-end; gap:4px; order:3; }
+  #runNowBtn { background:#2563eb; color:white; border-color:#3b82f6; min-height:38px; }
+  button:disabled { opacity:.65; cursor:wait; }
+  .ux-last { color:var(--muted); font-size:.7rem; white-space:nowrap; }
+  #runMessage { display:none; margin:-4px 0 12px; padding:9px 12px; background:var(--surface-2); border:1px solid var(--border-hi); border-radius:8px; font-size:.78rem; color:var(--text); }
+  .ux-section-title { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:20px 0 10px; font-size:.95rem; font-weight:700; }
+  .ux-section-title small { color:var(--muted); font-weight:400; font-size:.74rem; }
+  .view-trades { color:#93c5fd; }
+  .card:focus-visible,.ux-account-row:focus-visible,.ux-link-btn:focus-visible { outline:2px solid var(--blue); outline-offset:-2px; }
+  #equityChart { cursor:pointer; }
+  #accountModal { z-index:1100; padding:24px 16px; }
+  .ux-panel { width:min(1180px,100%); max-height:calc(100dvh - 48px); background:#0f141d; border:1px solid var(--border-hi); border-radius:14px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 24px 60px rgba(0,0,0,.55); }
+  .ux-panel-head { display:flex; align-items:center; gap:12px; padding:14px 18px; border-bottom:1px solid var(--border); flex-shrink:0; }
+  .ux-panel-head h2 { font-size:1.1rem; margin-right:auto; }
+  .ux-panel-head select { max-width:240px; background:var(--surface-2); color:var(--text); border:1px solid var(--border-hi); border-radius:8px; padding:8px; font-size:.8rem; }
+  .ux-close { appearance:none; flex-shrink:0; width:44px; height:44px; border-radius:10px; border:1px solid var(--border-hi); background:var(--surface-2); color:var(--text); font-size:1.25rem; cursor:pointer; }
+  .ux-close:hover { background:#263149; }
+  .ux-panel-body { overflow:auto; padding:16px 18px 24px; overscroll-behavior:contain; flex:1; min-height:0; }
+  .ux-panel-stats { display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; margin-bottom:12px; font-size:.8rem; color:var(--muted); }
+  .ux-panel-stats strong { color:var(--text); font-family:var(--mono); }
+  .ux-panel-stats strong.pos { color:var(--green); } .ux-panel-stats strong.neg { color:var(--red); }
+  .ux-panel-chart { margin:12px 0; }
+  .ux-panel-chart svg { display:block; width:100%; height:110px; background:var(--surface); border:1px solid var(--border); border-radius:9px; cursor:pointer; }
+  .ux-chart-caption { display:flex; justify-content:space-between; gap:8px; color:var(--muted); font-size:.72rem; margin-top:4px; flex-wrap:wrap; }
+  .ux-selected { background:var(--blue-bg); color:#bfdbfe; padding:8px 10px; border-radius:8px; font-size:.78rem; margin-bottom:12px; display:flex; gap:8px; justify-content:space-between; align-items:center; flex-wrap:wrap; }
+  .ux-tabs { display:flex; gap:6px; flex-wrap:wrap; margin:12px 0; }
+  .ux-trades { border:1px solid var(--border); border-radius:9px; overflow:hidden; }
+  .ux-trades td { padding:10px 8px; vertical-align:top; font-size:.76rem; }
+  .ux-trades th { padding:9px 8px; font-size:.64rem; background:var(--surface); }
+  .ux-trades .ux-market { min-width:190px; max-width:300px; }
+  .ux-market a { font-weight:600; }
+  .ux-market .mkt-sub { overflow-wrap:anywhere; }
+  .ux-time { white-space:nowrap; font-size:.7rem !important; color:var(--muted); }
+  .ux-sub { color:var(--muted); font-size:.68rem; margin-top:3px; }
+  .ux-group { font-size:.9rem; margin:18px 0 8px; }
+  .ux-trades tr.ux-near td { background:rgba(59,130,246,.10); }
+  .ux-mobile-label { display:none; }
+  @media(max-width:700px) {
+    .wrap { padding:12px 10px 44px; }
+    header { display:grid; grid-template-columns:1fr; gap:10px; align-items:start; }
+    .actions { width:100%; display:flex; gap:6px; }
+    .ux-run { order:-1; width:100%; flex-direction:row; align-items:center; justify-content:space-between; margin-bottom:3px; }
+    #runNowBtn { flex:1; justify-content:center; }
+    .ux-last { padding-left:6px; }
+    .actions > a, .actions > button { flex:1; justify-content:center; padding:8px 6px; font-size:.73rem; }
+    .ux-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .ux-metric { padding:11px 12px; }
+    .ux-metric:nth-child(2) { border-right:0; }
+    .ux-metric:nth-child(-n+2) { border-bottom:1px solid var(--border); }
+    .ux-metric .kpi-val { font-size:1.18rem; }
+    .ux-summary-head { padding:9px 12px; }
+    .ux-table, .ux-table tbody { display:block; }
+    .ux-table thead { display:none; }
+    .ux-account-row { display:grid; grid-template-columns:1fr auto; padding:10px 12px; gap:4px 8px; border-top:1px solid var(--border); }
+    .ux-account-row td { display:block; padding:0 !important; border:0; text-align:left; font-size:.72rem; }
+    .ux-account-row .ux-name { display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:.82rem; }
+    .ux-account-row .ux-eq { text-align:right; font-size:.82rem; white-space:nowrap; }
+    .ux-account-row .ux-pnl { display:inline; }
+    .ux-account-row .ux-details { grid-column:1 / -1; }
+    .ux-account-row .ux-desktop { display:none; }
+    .ux-panel { width:100%; height:100dvh; max-height:100dvh; border:0; border-radius:0; padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom); }
+    #accountModal, #settleModal { padding:0; }
+    #settleModal .modal-card { width:100%; height:100dvh; max-height:100dvh; border-radius:0; }
+    .ux-panel-head { display:grid; grid-template-columns:minmax(0,1fr) 44px; padding:10px 12px; gap:8px; }
+    .ux-panel-head h2 { grid-column:1; grid-row:1; }
+    .ux-panel-head .ux-close { grid-column:2; grid-row:1 / span 2; align-self:center; }
+    .ux-panel-head select { grid-column:1; grid-row:2; max-width:none; width:100%; font-size:16px; }
+    .ux-panel-body { padding:12px; -webkit-overflow-scrolling:touch; }
+    .ux-panel-chart svg { height:85px; }
+    .ux-trades { border:0; overflow:visible; }
+    .ux-trades table,.ux-trades tbody { display:block; }
+    .ux-trades thead { display:none; }
+    .ux-trade { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px 6px; padding:12px; margin-bottom:8px; background:var(--surface); border:1px solid var(--border); border-radius:10px; }
+    .ux-trades .ux-trade td { display:block; padding:0; border:0; text-align:left; white-space:normal; overflow-wrap:anywhere; background:transparent; }
+    .ux-trades .ux-trade .ux-market { grid-column:1 / -1; min-width:0; max-width:none; font-size:.85rem; }
+    .ux-mobile-label { display:block; color:var(--muted); font-family:var(--sans); font-size:.62rem; text-transform:uppercase; letter-spacing:.03em; margin-bottom:3px; }
+    .ux-trades .ux-trade .ux-time-cell { grid-column:1 / span 2; }
+    .ux-trades .ux-trade .ux-reason { grid-column:1 / -1; }
+    .ux-tabs .pill-btn { padding:8px 11px; }
+  }
+  @media(min-width:701px) {
+    .ux-account-row .ux-details { display:none; }
+    .ux-account-row td.ux-details { display:none; }
+  }
+
+/* Layout corrections */
+@media(min-width:701px){
+ header { display:flex; flex-wrap:nowrap; }
+ .actions { flex-wrap:nowrap; justify-content:flex-end; flex-shrink:0; margin-left:auto; }
+ .ux-run { flex-direction:row-reverse; align-items:center; order:0; gap:10px; }
+ .ux-run .ux-last { white-space:nowrap; }
+}
+@media(min-width:701px) and (max-width:1250px){
+ header { flex-wrap:wrap; }
+}
+@media(max-width:700px){
+ .ux-trades .ux-trade td.ux-market-cell { grid-column:1 / -1; }
+ .ux-trades .ux-trade .ux-market { min-width:0; max-width:none; width:100%; }
+ .ux-run { flex-direction:row-reverse; justify-content:flex-start; gap:10px; }
+ .ux-run #runNowBtn { flex:1; }
+ .ux-last { padding-left:0; text-align:right; }
+ .ux-chart-caption span:nth-child(2) { display:none; }
+ .ux-summary-head { flex-direction:column; align-items:flex-start; gap:2px; }
+ .ux-account-row { padding:9px 12px; }
+ .ux-metric .kpi-sub { font-size:.68rem; }
+ h1 { font-size:1.1rem; }
+ .title-row { gap:6px; }
+}
+.ux-panel-head h2 { min-width:0; }
+@media(min-width:701px){
+ header{flex-wrap:wrap}
+ header>.actions{margin-left:auto}
+ .ux-run{flex-direction:column-reverse;align-items:flex-end;gap:3px}
+ header>div:first-child{flex:1;min-width:280px}
+}
 </style>
 </head>
 <body>
@@ -280,7 +416,7 @@
   <header>
     <div>
       <div class="title-row">
-        <h1>Kalshi V3 + V4 Paper Portfolios</h1>
+        <h1>Kalshi Paper Portfolios</h1>
         <span class="badge live" id="liveBadge"><span class="dot pulse"></span> LIVE</span>
         <span class="badge paper" id="paperBadge">Paper Only · $3,000</span>
       </div>
@@ -292,8 +428,7 @@
       </div>
     </div>
     <div class="actions">
-      <button class="btn" id="refreshBtn" onclick="loadSnapshot(true)">↻ Refresh</button>
-      <button class="btn" id="runNowBtn" onclick="runBotsNow()" style="border-color:rgba(56,189,248,0.45);color:#7dd3fc;background:rgba(56,189,248,0.08)" title="Trigger a fresh bot cycle on GitHub Actions and reload when the snapshot updates">⚡ Run Bots Now</button>
+      <div class="ux-run"><span class="ux-last" id="lastRun">Last run: —</span><button class="btn" id="runNowBtn" onclick="runBotsNow()" title="Run the paper-trading bots and update when finished">Run bots now</button></div>
       <button class="btn" id="latestSettledBtn" onclick="openSettleModal()" title="See the latest settled and exited trades without scrolling">Latest Settlements <span class="count-chip" id="latestSettledChip">0</span></button>
       <a class="btn" id="weatherScorecardLink" href="https://cursor.com/canvas/store-bf7c9cef-30f0-469f-a527-db41118eb5d6/69f243f5-0842-488b-ab06-f62e32335ae9" target="_blank" rel="noopener noreferrer" title="Open the standalone 24-city Kalshi Daily Weather Scorecard (official NWS CLI graded)">Weather Scorecard ↗</a>
     </div>
@@ -303,6 +438,9 @@
 
   <div class="kpi-grid" id="kpiGrid"></div>
 
+  <div id="runMessage" role="status" aria-live="polite"></div>
+
+  <div class="ux-section-title">Account details <small>Select an account or its chart to view trades</small></div>
   <div class="cards" id="cardsGrid"></div>
 
   <div class="chart-card">
@@ -311,7 +449,7 @@
         <div class="chart-title">Combined Equity Curve</div>
         <div class="chart-sub" id="chartSub">4 × $1,000 portfolios · MTM equity vs $4,000 baseline</div>
       </div>
-      <div class="chart-sub" id="chartDelta">—</div>
+      <div class="chart-sub"><button type="button" class="ux-link-btn view-trades" onclick="uxOpenCombined(null)" style="margin-right:12px">View all trades →</button><span class="chart-sub" id="chartDelta">—</span></div>
     </div>
     <div class="chart-canvas-wrap">
       <canvas id="equityChart"></canvas>
@@ -379,6 +517,17 @@
       </div>
     </div>
     <div class="modal-body table-wrap" id="settleModalBody"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="accountModal" aria-hidden="true">
+  <div class="ux-panel" role="dialog" aria-modal="true" aria-labelledby="uxPanelTitle">
+    <div class="ux-panel-head">
+      <h2 id="uxPanelTitle">Account trades</h2>
+      <select id="uxAccountSelect" aria-label="Choose account"></select>
+      <button type="button" class="ux-close" id="uxClose" aria-label="Close trades" title="Close (Esc)">✕</button>
+    </div>
+    <div class="ux-panel-body" id="uxPanelBody"></div>
   </div>
 </div>
 
@@ -479,42 +628,25 @@ function renderHeader() {
     const pb = document.getElementById("paperBadge"); if (pb) pb.textContent = "Paper Only · " + fmt$(sc).replace(".00", "");
     const cs = document.getElementById("chartSub"); if (cs) cs.textContent = nb + " × $1,000 portfolios · MTM equity vs " + fmt$(sc).replace(".00", "") + " baseline";
   }
-  document.getElementById("runUntil").textContent = "Through " + (SNAP.runUntil || "Dec 29, 2026 · 9:00 AM ET");
+  const uxAccounts = SNAP.accounts || [];
+  const legacy = uxAccounts.find(a => UX_LEGACY.has(a.key));
+  const newer = uxAccounts.find(a => a.key.startsWith("v5_") || a.key === "favorites_big_bets");
+  const schedule = [];
+  if (legacy && uxStatus(legacy).title) schedule.push("V3/V4: " + uxStatus(legacy).title);
+  if (newer && uxStatus(newer).title) schedule.push("V5: " + uxStatus(newer).title);
+  document.getElementById("runUntil").textContent = schedule.join(" · ") || ("Through " + (SNAP.runUntil || "—"));
   document.getElementById("updatedAt").textContent = SNAP.updated_at_et || SNAP.updatedAtLabel || "—";
-  const running = SNAP.totals?.bots_running ?? 0;
-  const total = SNAP.totals?.bots_total ?? 3;
+  const running = uxAccounts.filter(a => uxStatus(a).active).length;
+  const total = uxAccounts.length;
   const badge = document.getElementById("liveBadge");
   if (running > 0) {
     badge.className = "badge live";
-    badge.innerHTML = '<span class="dot pulse"></span> ' + running + '/' + total + ' LIVE';
+    badge.innerHTML = '<span class="dot pulse"></span> ' + running + '/' + total + ' TRADING';
   } else {
     badge.className = "badge";
     badge.innerHTML = '<span class="dot"></span> PAUSED';
   }
   updateAge();
-}
-
-function renderKPIs() {
-  const t = SNAP.totals || {};
-  const start = Number(t.starting_capital || 3000);
-  const expPct = start ? (Number(t.open_cost || 0) / start) * 100 : 0;
-  const wl = (t.wins || 0) + "W – " + (t.losses || 0) + "L";
-  const wr = t.win_rate_pct != null ? fmtPct(t.win_rate_pct) + " win rate" : "No settled yet";
-  const items = [
-    { label: "Total Equity", val: fmt$(t.equity), sub: "Start " + fmt$(start), cls: "" },
-    { label: "MTM P&L", val: fmt$(t.mtm_pnl, true), sub: fmtPct(t.mtm_roi_pct, true) + " ROI", cls: pnlClass(t.mtm_pnl) },
-    { label: "Realized P&L", val: fmt$(t.realized, true), sub: (t.settled || 0) + " closed legs", cls: pnlClass(t.realized) },
-    { label: "Open Exposure", val: fmtPct(expPct), sub: fmt$(t.open_cost) + " / 30% cap", cls: expPct > 25 ? "neg" : "" },
-    { label: "Open / Resting", val: (t.open_count || 0) + " / " + (t.resting_count || 0), sub: "Cash " + fmt$(t.cash), cls: "" },
-    { label: "Settled W–L", val: wl, sub: wr, cls: "" }
-  ];
-  document.getElementById("kpiGrid").innerHTML = items.map(k =>
-    '<div class="kpi">' +
-      '<div class="kpi-label">' + k.label + '</div>' +
-      '<div class="kpi-val ' + k.cls + '">' + k.val + '</div>' +
-      '<div class="kpi-sub">' + k.sub + '</div>' +
-    '</div>'
-  ).join("");
 }
 
 function renderCards() {
@@ -525,13 +657,15 @@ function renderCards() {
     const start = Number(a.start_bankroll || 1000);
     const expPct = start ? (Number(a.open_cost || 0) / start) * 100 : 0;
     const ddPct = Number(a.drawdown_pct || 0);
-    const stLabel = a.status === "cron_active" ? "LIVE · CRON" : (a.status === "running" ? "LIVE" : String(a.status || "stopped").toUpperCase());
+    const uxSt = uxStatus(a);
+    const oldStLabel = a.status === "cron_active" ? "LIVE · CRON" : (a.status === "running" ? "LIVE" : String(a.status || "stopped").toUpperCase());
+    const stLabel = uxSt.active ? oldStLabel : uxSt.label.toUpperCase();
     const activeCls = BOT_FILTER === a.key ? " active" : "";
     const dur = a.cycle_duration_s != null ? Number(a.cycle_duration_s).toFixed(1) + "s cycle" : "—";
-    return '<div class="card' + activeCls + '" data-key="' + esc(a.key) + '" onclick="setBotFilter(this.dataset.key)">' +
+    return '<div class="card' + activeCls + '" data-key="' + esc(a.key) + '" tabindex="0" aria-label="' + esc("View " + uxName(a) + " trades") + '">' +
       '<div class="card-top">' +
         '<div><div class="card-name">' + esc(meta.short) + v4Badge + '</div><div class="card-desc">' + esc(meta.desc) + '</div></div>' +
-        '<span class="status-pill ' + esc(a.status) + '">' + esc(stLabel) + '</span>' +
+        '<span class="status-pill ' + esc(uxSt.cls === "settling_only" ? "settling_only" : a.status) + '" title="' + esc(uxSt.title) + '">' + esc(stLabel) + '</span>' +
       '</div>' +
       '<div class="card-eq-row">' +
         '<div class="card-eq">' + fmt$(a.equity) + '</div>' +
@@ -551,6 +685,7 @@ function renderCards() {
         '<div><div class="cs-k">W–L</div><div class="cs-v">' + (a.wins || 0) + '–' + (a.losses || 0) + '</div></div>' +
       '</div>' +
       '<div class="card-foot"><span>' + esc(a.last_cycle_et || "—") + '</span><span>' + esc(dur) + '</span></div>' +
+        '<div class="view-trades" style="font-size:.76rem;font-weight:600">View trades →</div>' +
     '</div>';
   }).join("");
 }
@@ -824,25 +959,26 @@ function setTradeFilter(f) {
   renderActivity();
 }
 
+let UX_LOAD_SEQ = 0;
 async function loadSnapshot(manual=false) {
-  const btn = document.getElementById("refreshBtn");
   const errEl = document.getElementById("errBanner");
-  btn.disabled = true;
-  btn.textContent = manual ? "Refreshing…" : "Loading…";
+  const seq = ++UX_LOAD_SEQ;
   try {
     let data = null;
     try {
       const r = await fetch(API_URL + "?t=" + Date.now(), { cache: "no-store", headers: { "Accept": "application/vnd.github+json" } });
       if (!r.ok) throw new Error("Gist API HTTP " + r.status);
       const g = await r.json();
-      const raw = g.files?.["live_snapshot.json"]?.content;
-      if (!raw) throw new Error("live_snapshot.json missing in Gist");
+      const file = g.files?.["live_snapshot.json"];
+      const raw = file?.content;
+      if (!raw || file.truncated) throw new Error("live_snapshot.json missing or truncated in Gist");
       data = JSON.parse(raw);
     } catch (apiErr) {
       const r2 = await fetch(RAW_URL + "?t=" + Date.now(), { cache: "no-store" });
       if (!r2.ok) throw new Error("Both API and raw Gist failed (" + apiErr.message + ")");
       data = await r2.json();
     }
+    if (seq !== UX_LOAD_SEQ) return true;
     SNAP = data;
     errEl.style.display = "none";
     renderHeader();
@@ -852,15 +988,16 @@ async function loadSnapshot(manual=false) {
     renderActivity();
     updateLatestSettledChip();
     if (SETTLE_MODAL_OPEN) renderSettleModal();
+    if (UX_MODAL) renderAccountTrades();
+    uxUpdateTimes();
+    return true;
   } catch (e) {
+    if (seq !== UX_LOAD_SEQ) return false;
     errEl.textContent = "Snapshot load error: " + e.message;
     errEl.style.display = "block";
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "↻ Refresh";
+    return false;
   }
 }
-
 
 let SETTLE_MODAL_BOT = "all";
 let SETTLE_MODAL_WL = "all";
@@ -961,66 +1098,513 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && SETTLE_MODAL_OPEN) closeSettleModal();
 });
 
-const RUN_LABEL = "⚡ Run Bots Now";
-let RUN_BUSY = false;
-const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
-async function runBotsNow() {
-  if (RUN_BUSY) return;
-  RUN_BUSY = true;
-  const btn = document.getElementById("runNowBtn");
-  const errEl = document.getElementById("errBanner");
-  const prevUpdated = SNAP?.updated_at_utc || "";
-  const showErr = (msg) => { errEl.textContent = msg; errEl.style.display = "block"; };
-  const finish = async (label, ms) => {
-    btn.textContent = label;
-    await sleep(ms);
-    btn.textContent = RUN_LABEL;
-    btn.disabled = false;
-    RUN_BUSY = false;
-  };
-  btn.disabled = true;
-  btn.textContent = "Starting…";
-  try {
-    const r = await fetch("/api/refresh", { method: "POST", cache: "no-store", headers: { "Accept": "application/json" } });
-    let res = null;
-    try { res = await r.json(); } catch (_) { res = null; }
-    if (!r.ok || !res || !res.ok) {
-      throw new Error("Run Bots Now failed (HTTP " + r.status + (res && res.error ? ", " + res.error : "") + ")");
+/* Dashboard UX: compact summary, account trade panel, workflow controls */
+const UX_LEGACY = new Set(["v3_revised","v3_favorites","v3_underdog_weather","computer_one","computer_two"]);
+const UX_MONTHS = {jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+const UX_PARTS = new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",second:"numeric",hourCycle:"h23"});
+const UX_DISPLAY = new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+let UX_DEADLINES = {};
+let UX_LATEST_RUN = null;
+let UX_MODAL = null;
+let UX_TAB = "all";
+let UX_POINT = null;
+let UX_RETURN_FOCUS = null;
+let UX_DOWN_OUTSIDE = false;
+
+function uxNum(v) { return v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v)); }
+function uxParts(ms) {
+  const o = {};
+  for (const p of UX_PARTS.formatToParts(new Date(ms))) o[p.type] = Number(p.value);
+  if (o.hour === 24) o.hour = 0;
+  return o;
+}
+function uxET(y,m,d,h=0,mi=0,s=0) {
+  const wall=Date.UTC(y,m-1,d,h,mi,s);
+  let t=wall;
+  for(let i=0;i<2;i++){
+    const p=uxParts(t);
+    t += wall-Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second);
+  }
+  return t;
+}
+function uxTime(v) {
+  if(v===null || v===undefined || v==="") return NaN;
+  if(typeof v==="number") return v<1e12?v*1000:v;
+  const s=String(v).trim();
+  if(/^\d{4}-\d{2}-\d{2}/.test(s)) return Date.parse(s);
+  const m=s.match(/^([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2})(?:,?\s+(\d{4}))?\s+(?:at\s+|·\s+)?(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?/i);
+  if(!m || !UX_MONTHS[m[1].toLowerCase()]) return NaN;
+  const ref=SNAP && Date.parse(SNAP.updated_at_utc || SNAP.updated_at_iso || "");
+  const rp=uxParts(Number.isFinite(ref)?ref:Date.now());
+  let year=m[3]?Number(m[3]):rp.year;
+  let hour=Number(m[4]);
+  if(m[7]){hour%=12;if(m[7].toUpperCase()==="PM")hour+=12;}
+  const month=UX_MONTHS[m[1].toLowerCase()];
+  if(!m[3] && month-rp.month>6) year--;
+  if(!m[3] && rp.month-month>6) year++;
+  return uxET(year,month,Number(m[2]),hour,Number(m[5]),Number(m[6]||0));
+}
+function uxFmtTime(v,fallback="—") {
+  const t=uxTime(v);
+  return Number.isFinite(t)?UX_DISPLAY.format(new Date(t))+" ET":esc(fallback);
+}
+function uxAgo(t) {
+  if(!Number.isFinite(t)) return "—";
+  const min=Math.max(0,Math.floor((Date.now()-t)/60000));
+  if(min<1)return "just now";
+  if(min<60)return min+" min ago";
+  if(min<1440)return Math.floor(min/60)+"h "+(min%60)+"m ago";
+  return Math.floor(min/1440)+"d ago";
+}
+function uxName(a){return (BOT_META[a.key]&&BOT_META[a.key].short)||a.name||a.key;}
+function uxStatus(a) {
+  const raw=String(a.status||"").toLowerCase();
+  let deadline=NaN;
+  for(const k of ["run_until","runUntil","deadline","until","ends_at"]){
+    if(a[k]!=null){deadline=uxTime(a[k]);if(Number.isFinite(deadline))break;}
+  }
+  if(!Number.isFinite(deadline)){
+    if(UX_LEGACY.has(a.key)||a.key.startsWith("v3_")){
+      deadline=uxTime(UX_DEADLINES.legacy||SNAP?.runUntil||"2026-12-29T09:00:00-05:00");
+    }else if(a.key.startsWith("v5_")||a.key==="favorites_big_bets"){
+      deadline=uxTime(UX_DEADLINES.v5||"2027-01-31T23:59:00-05:00");
+    }else if(SNAP?.runUntil){deadline=uxTime(SNAP.runUntil);}
+  }
+  const expired=Number.isFinite(deadline)&&Date.now()>=deadline;
+  if(raw==="archived"||raw==="stopped"||raw==="read_error"){
+    return {cls:"stopped",label:raw.replace(/_/g," "),title:raw==="read_error"?"Account data unavailable":"Account is not running",active:false};
+  }
+  if(expired||a.can_take_new_bets===false||a.can_enter===false||raw==="settling_only"||raw==="finished"){
+    return {cls:"settling_only",label:"Settling only",title:Number.isFinite(deadline)?"No new bets after "+UX_DISPLAY.format(new Date(deadline))+" ET":"No new bets",active:false};
+  }
+  if(raw==="cron_active"||raw==="running"||raw==="active"){
+    return {cls:"active",label:"Active",title:Number.isFinite(deadline)?"New bets through "+UX_DISPLAY.format(new Date(deadline))+" ET":"Can take new bets",active:true};
+  }
+  return {cls:"stopped",label:raw||"Unknown",title:"",active:false};
+}
+function uxCurve(a){
+  return (a.equity_curve||[]).map((p,i)=>({ms:uxTime(p.utc||p.t),v:Number(p.v),i,t:p.t})).filter(p=>Number.isFinite(p.v));
+}
+function uxToday(a){
+  if(uxNum(a.today_pnl))return Number(a.today_pnl);
+  if(!uxNum(a.equity))return null;
+  const p=uxParts(Date.now());
+  const midnight=uxET(p.year,p.month,p.day);
+  const curve=uxCurve(a).filter(x=>Number.isFinite(x.ms)).sort((x,y)=>x.ms-y.ms);
+  let base=null;
+  for(const x of curve){if(x.ms<midnight)base=x.v;else break;}
+  if(base===null){
+    const started=uxTime(a.started_et);
+    if(Number.isFinite(started)&&started>=midnight)base=Number(a.start_bankroll??1000);
+  }
+  return base===null?null:Number(a.equity)-base;
+}
+function uxClosedTime(t){return t.utc||t.eastern||t.settled_et||null;}
+function uxClv(a){
+  if(uxNum(a.avg_clv_kalshi_c))return {value:Number(a.avg_clv_kalshi_c),n:a.clv_n};
+  const vals=new Map();let i=0;
+  for(const t of [...(a.recent_settled||[]),...(a.open_positions||[])]){
+    if(uxNum(t.clv_kalshi_c))vals.set(t.trade_id||String(i++),Number(t.clv_kalshi_c));
+  }
+  const arr=[...vals.values()];
+  return {value:arr.length?arr.reduce((s,v)=>s+v,0)/arr.length:null,n:arr.length};
+}
+function uxFmtClv(v){return uxNum(v)?(Number(v)>0?"+":"")+Number(v).toFixed(1)+"¢":"—";}
+function uxLastCycle(a){return uxTime(a.last_cycle_utc||a.last_cycle_et||a.lastCycle);}
+function uxOpenCount(a){return Array.isArray(a.open_positions)?a.open_positions.length:Number(a.open_count||0);}
+
+function renderKPIs(){
+  const t=SNAP.totals||{};
+  const accounts=SNAP.accounts||[];
+  const start=Number(t.starting_capital||accounts.reduce((s,a)=>s+Number(a.start_bankroll||0),0));
+  const equity=uxNum(t.equity)?Number(t.equity):accounts.reduce((s,a)=>s+Number(a.equity||0),0);
+  const pnl=uxNum(t.mtm_pnl)?Number(t.mtm_pnl):equity-start;
+  const days=accounts.map(uxToday);
+  const today=accounts.length&&days.every(v=>v!==null)?days.reduce((s,v)=>s+v,0):null;
+  const p=uxParts(Date.now()),midnight=uxET(p.year,p.month,p.day);
+  const todayTrades=accounts.flatMap(a=>a.recent_settled||[]).filter(x=>{const tm=uxTime(uxClosedTime(x));return tm>=midnight&&tm<Date.now()+60000;});
+  const todayReal=todayTrades.reduce((s,x)=>s+Number(x.pnl||0),0);
+  const metrics=[
+    {label:"Total equity",val:fmt$(equity),sub:accounts.length+" accounts · from "+fmt$(start).replace(".00",""),cls:""},
+    {label:"Total P&L",val:fmt$(pnl,true),sub:fmtPct(start?pnl/start*100:null,true)+" overall",cls:pnlClass(pnl)},
+    {label:"Realized P&L",val:fmt$(t.realized,true),sub:(t.wins||0)+"W – "+(t.losses||0)+"L · "+(t.open_count||0)+" open",cls:pnlClass(t.realized)},
+    {label:"Today's P&L (ET)",val:today===null?"—":fmt$(today,true),sub:today===null?"History unavailable":fmt$(todayReal,true)+" realized today",cls:pnlClass(today)}
+  ];
+  const active=accounts.filter(a=>uxStatus(a).active).length;
+  const rows=accounts.map((a,i)=>{
+    const st=uxStatus(a),c=uxClv(a),last=uxLastCycle(a);
+    const wl=(a.wins||0)+"–"+(a.losses||0);
+    const ap=uxNum(a.mtm_pnl)?Number(a.mtm_pnl):Number(a.equity||0)-Number(a.start_bankroll||1000);
+    const pct=uxNum(a.mtm_roi_pct)?Number(a.mtm_roi_pct):(Number(a.start_bankroll)?ap/Number(a.start_bankroll)*100:null);
+    return '<tr class="ux-account-row" data-account="'+esc(a.key)+'">'+
+      '<td class="ux-name"><button class="ux-link-btn" type="button" data-open-account="'+esc(a.key)+'">'+esc(uxName(a))+'</button></td>'+
+      '<td class="ux-desktop"><span class="ux-st '+st.cls+'" title="'+esc(st.title)+'">'+esc(st.label)+'</span></td>'+
+      '<td class="num ux-eq">'+fmt$(a.equity)+'</td>'+
+      '<td class="num ux-desktop '+pnlClass(ap)+'">'+fmt$(ap,true)+' <span class="ux-sub" style="display:inline">('+fmtPct(pct,true)+')</span></td>'+
+      '<td class="num ux-desktop">'+wl+'</td>'+
+      '<td class="num ux-desktop">'+uxOpenCount(a)+'</td>'+
+      '<td class="num ux-desktop '+pnlClass(c.value)+'" title="'+esc(c.n||0)+' trades with Kalshi CLV">'+uxFmtClv(c.value)+'</td>'+
+      '<td class="num ux-desktop muted"><span data-ux-ago="'+ (Number.isFinite(last)?last:"") +'" title="'+uxFmtTime(last)+'">'+uxAgo(last)+'</span></td>'+
+      '<td class="ux-details">'+
+        '<div style="display:flex;gap:5px 12px;align-items:center;flex-wrap:wrap;color:var(--muted)">'+
+        '<span class="ux-st '+st.cls+'" title="'+esc(st.title)+'">'+esc(st.label)+'</span>'+
+        '<strong class="'+pnlClass(ap)+'" style="font-weight:600">'+fmt$(ap,true)+' ('+fmtPct(pct,true)+')</strong>'+
+        '<span>'+wl+' W–L</span><span>'+uxOpenCount(a)+' open</span>'+
+        '<span>CLV <span class="'+pnlClass(c.value)+'">'+uxFmtClv(c.value)+'</span></span>'+
+        '<span><span data-ux-ago="'+(Number.isFinite(last)?last:"")+'">'+uxAgo(last)+'</span></span>'+
+        '</div></td></tr>';
+  }).join("");
+  document.getElementById("kpiGrid").innerHTML=
+    '<div class="ux-metrics">'+metrics.map(k=>'<div class="ux-metric"><div class="kpi-label">'+k.label+'</div><div class="kpi-val '+k.cls+'">'+k.val+'</div><div class="kpi-sub">'+k.sub+'</div></div>').join("")+'</div>'+
+    '<div class="ux-summary-head"><strong style="color:var(--text)">Accounts</strong><span>'+active+' taking new bets · '+(accounts.length-active)+' settling only / inactive · Select an account to see trades</span></div>'+
+    '<table class="ux-table"><thead><tr><th>Account</th><th>Status</th><th class="num">Equity</th><th class="num">P&amp;L</th><th class="num">W–L</th><th class="num">Open</th><th class="num">Avg CLV</th><th class="num">Last run</th></tr></thead><tbody>'+rows+'</tbody></table>';
+}
+
+function uxMarket(t){
+  let url="";
+  if(t.url){
+    try{const u=new URL(t.url);if(u.protocol==="https:"&&(u.hostname==="kalshi.com"||u.hostname.endsWith(".kalshi.com")))url=u.href;}catch(_){}
+  }
+  if(!url&&t.ticker)url="https://kalshi.com/markets/"+encodeURIComponent(String(t.ticker).split("-")[0].toLowerCase());
+  const title=esc(t.title||t.ticker||"Unknown market");
+  return '<div class="ux-market">'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+title+' ↗</a>':title)+
+    '<div class="mkt-sub">'+esc(t.ticker||"")+'</div></div>';
+}
+function uxCell(label,html,cls=""){
+  return '<td class="'+cls+'"><span class="ux-mobile-label">'+label+'</span>'+html+'</td>';
+}
+function uxTradeTable(rows,kind){
+  if(!rows.length)return '<div class="ux-trades"><div class="empty" style="padding:16px">'+(kind==="open"?"No open positions.":kind==="resting"?"No resting orders.":"No closed trades.")+'</div></div>';
+  const all=UX_MODAL==="all";
+  const head='<thead><tr><th>Market</th><th>Side</th><th class="num">Contracts</th><th class="num">Entry</th><th class="num">'+(kind==="open"?"Current bid":kind==="resting"?"Status":"Exit / settle")+'</th><th class="num">P&amp;L</th><th class="num">CLV</th><th>Time (ET)</th><th>Exit reason</th></tr></thead>';
+  const body=rows.map(t=>{
+    const side=String(t.side||"—").toUpperCase();
+    let entry=t.entry_price, exit="—",pnl=null,times="",reason="—";
+    let entryAt=t.entry_utc||t.entry_eastern||t.entry_et;
+    if(kind==="closed"){
+      const xp=t.exit_price??t.price;
+      exit=fmtC(xp);
+      if(uxNum(t.cost_or_payout))exit+='<div class="ux-sub">'+fmt$(t.cost_or_payout)+' returned</div>';
+      pnl=t.pnl;
+      times='<div>Closed '+uxFmtTime(uxClosedTime(t))+'</div><div>Opened '+uxFmtTime(entryAt)+'</div>';
+      reason=fmtExitReason(t);
+      if(t.type==="SETTLE"&&!t.exit_reason)reason=Number(t.pnl)>0?"Settled win":"Settled loss";
+    }else if(kind==="open"){
+      exit=fmtC(t.mark_bid);pnl=t.unrealized;
+      times='<div>Opened '+uxFmtTime(t.opened_utc||t.opened_et,t.opened_et||"—")+'</div>';
+      reason=t.partial_exit_contracts?"Partially exited":"Open";
+    }else{
+      entry=t.limit_price;exit="Resting";
+      times='<div>Placed '+uxFmtTime(t.placed_utc||t.placed_et,t.placed_et||"—")+'</div>';
+      reason="Resting order";
     }
-    if (res.status === "cooldown") {
-      await loadSnapshot(true);
-      await finish("Updated just now", 2500);
+    let tradeMs=uxTime(kind==="closed"?uxClosedTime(t):(t.opened_utc||t.opened_et));
+    let entryMs=uxTime(kind==="closed"?entryAt:(t.opened_utc||t.opened_et));
+    const near=UX_POINT&&Number.isFinite(UX_POINT.ms)&&Number.isFinite(entryMs)&&entryMs<=UX_POINT.ms&&
+      (kind==="open"||(Number.isFinite(tradeMs)&&tradeMs>=UX_POINT.ms));
+    return '<tr class="ux-trade'+(near?" ux-near":"")+'">'+
+      '<td class="ux-market-cell">'+(all?'<div class="ux-sub" style="margin:0 0 3px">'+esc(t._account)+'</div>':"")+uxMarket(t)+'</td>'+
+      uxCell("Side",'<span class="side-pill '+esc(side)+'">'+esc(side)+'</span>')+
+      uxCell("Contracts",esc(t.contracts??"—"),"num")+
+      uxCell(kind==="resting"?"Limit":"Entry",fmtC(entry),"num")+
+      uxCell(kind==="open"?"Current bid":kind==="resting"?"Status":"Exit / settle",exit,"num")+
+      uxCell(kind==="open"?"Unrealized P&L":"P&L",'<strong>'+fmt$(pnl,true)+'</strong>',"num "+pnlClass(pnl))+
+      uxCell("CLV",uxFmtClv(t.clv_kalshi_c),"num "+pnlClass(t.clv_kalshi_c))+
+      uxCell("Time (ET)",times,"ux-time ux-time-cell")+
+      uxCell("Exit reason",esc(reason),"ux-reason")+'</tr>';
+  }).join("");
+  return '<div class="ux-trades"><table>'+head+"<tbody>"+body+"</tbody></table></div>";
+}
+function uxPanelChart(points,start){
+  if(!points.length)return '<div class="empty">No equity history available.</div>';
+  const vals=points.map(p=>p.v).concat(Number.isFinite(start)?[start]:[]);
+  const min=Math.min(...vals),max=Math.max(...vals),span=Math.max(max-min,1);
+  const w=1000,h=120,pad=10;
+  const x=i=>points.length<2?w/2:pad+i/(points.length-1)*(w-2*pad);
+  const y=v=>h-pad-(v-min)/span*(h-2*pad);
+  const color=points[points.length-1].v>=start?"#22c55e":"#ef4444";
+  let selected="";
+  if(UX_POINT){
+    let idx=points.findIndex(p=>p.ms===UX_POINT.ms);
+    if(idx<0){
+      let best=Infinity;
+      points.forEach((p,i)=>{const d=Math.abs(p.ms-UX_POINT.ms);if(d<best){best=d;idx=i;}});
+    }
+    if(idx>=0)selected='<line x1="'+x(idx)+'" x2="'+x(idx)+'" y1="0" y2="'+h+'" stroke="#93c5fd" stroke-width="2" stroke-dasharray="5 4"/>';
+  }
+  return '<div class="ux-panel-chart"><svg id="uxPanelChart" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none" role="img" aria-label="Equity curve; select a point to highlight positions held then">'+
+    '<line x1="0" x2="'+w+'" y1="'+y(start)+'" y2="'+y(start)+'" stroke="#33415c" stroke-dasharray="4 4"/>'+
+    '<polyline fill="none" stroke="'+color+'" stroke-width="2.5" vector-effect="non-scaling-stroke" points="'+points.map((p,i)=>x(i).toFixed(1)+","+y(p.v).toFixed(1)).join(" ")+'"/>'+
+    selected+'</svg><div class="ux-chart-caption"><span>'+uxFmtTime(points[0].ms)+'</span><span>Select a point to highlight trades held at that time</span><span>'+uxFmtTime(points[points.length-1].ms)+'</span></div></div>';
+}
+let UX_PANEL_POINTS=[];
+function uxCombined(){
+  const accounts=SNAP?.accounts||[];
+  const times=[...new Set(accounts.flatMap(a=>uxCurve(a).map(p=>p.ms)).filter(Number.isFinite))].sort((a,b)=>a-b);
+  const series=accounts.map(a=>({pts:uxCurve(a).filter(p=>Number.isFinite(p.ms)).sort((a,b)=>a.ms-b.ms),j:0,v:Number(a.start_bankroll||1000)}));
+  return times.map(ms=>{
+    let v=0;
+    for(const s of series){while(s.j<s.pts.length&&s.pts[s.j].ms<=ms){s.v=s.pts[s.j++].v;}v+=s.v;}
+    return {ms,v};
+  });
+}
+function renderAccountTrades(){
+  if(!UX_MODAL||!SNAP)return;
+  const a=(SNAP.accounts||[]).find(x=>x.key===UX_MODAL);
+  if(!a&&UX_MODAL!=="all"){closeAccountTrades();return;}
+  const accounts=a?[a]:(SNAP.accounts||[]);
+  const collect=k=>accounts.flatMap(ac=>(ac[k]||[]).map(t=>({...t,_account:uxName(ac)})));
+  const open=collect("open_positions"),closed=collect("recent_settled"),resting=collect("resting_orders");
+  closed.sort((x,y)=>uxTime(uxClosedTime(y))-uxTime(uxClosedTime(x)));
+  const body=document.getElementById("uxPanelBody");
+  const scroll=body.scrollTop;
+  document.getElementById("uxPanelTitle").textContent=(a?uxName(a):"All accounts")+" · Trades";
+  const sel=document.getElementById("uxAccountSelect");
+  sel.innerHTML='<option value="all">All accounts</option>'+(SNAP.accounts||[]).map(x=>'<option value="'+esc(x.key)+'">'+esc(uxName(x))+'</option>').join("");
+  sel.value=UX_MODAL;
+  const t=a||SNAP.totals||{};
+  let stats="";
+  if(a){
+    const st=uxStatus(a),c=uxClv(a);
+    stats='<span class="ux-st '+st.cls+'" title="'+esc(st.title)+'">'+esc(st.label)+'</span>';
+    stats+='<span>Equity <strong>'+fmt$(a.equity)+'</strong></span><span>P&amp;L <strong class="'+pnlClass(a.mtm_pnl)+'">'+fmt$(a.mtm_pnl,true)+' ('+fmtPct(a.mtm_roi_pct,true)+')</strong></span>';
+    stats+='<span>W–L <strong>'+(a.wins||0)+'–'+(a.losses||0)+'</strong></span><span>Avg CLV <strong class="'+pnlClass(c.value)+'">'+uxFmtClv(c.value)+'</strong></span>';
+    if(st.title)stats+='<span>'+esc(st.title)+'</span>';
+  }else{
+    stats='<span>Equity <strong>'+fmt$(t.equity)+'</strong></span><span>P&amp;L <strong class="'+pnlClass(t.mtm_pnl)+'">'+fmt$(t.mtm_pnl,true)+'</strong></span>';
+  }
+  UX_PANEL_POINTS=a?uxCurve(a).filter(p=>Number.isFinite(p.ms)):uxCombined();
+  const start=Number(a?(a.start_bankroll||1000):(t.starting_capital||1000));
+  let html='<div class="ux-panel-stats">'+stats+'</div>'+uxPanelChart(UX_PANEL_POINTS,start);
+  if(UX_POINT){
+    html+='<div class="ux-selected"><span>Selected: '+uxFmtTime(UX_POINT.ms)+' · '+fmt$(UX_POINT.v)+'. Highlighted trades were open at this time.</span><button type="button" class="ux-link-btn" id="uxClearPoint">Clear selection</button></div>';
+  }
+  html+='<div class="ux-tabs" role="group" aria-label="Trade filters">'+[
+    ["all","All trades"],["open","Open ("+open.length+")"],["closed","Settled / exited ("+closed.length+")"],
+    ...(resting.length?[["resting","Resting ("+resting.length+")"]]:[])
+  ].map(([k,l])=>'<button type="button" class="pill-btn '+(UX_TAB===k?"active":"")+'" data-ux-tab="'+k+'" aria-pressed="'+(UX_TAB===k)+'">'+l+'</button>').join("")+'</div>';
+  if(UX_TAB==="all"||UX_TAB==="open")html+='<h3 class="ux-group">Open positions ('+open.length+')</h3>'+uxTradeTable(open,"open");
+  if((UX_TAB==="all"&&resting.length)||UX_TAB==="resting")html+='<h3 class="ux-group">Resting orders ('+resting.length+')</h3>'+uxTradeTable(resting,"resting");
+  if(UX_TAB==="all"||UX_TAB==="closed")html+='<h3 class="ux-group">Settled / exited ('+closed.length+')</h3>'+uxTradeTable(closed,"closed");
+  body.innerHTML=html;
+  body.scrollTop=scroll;
+}
+function openAccountTrades(key,point=null){
+  if(!SNAP)return;
+  const wasOpen=Boolean(UX_MODAL);
+  if(!wasOpen)UX_RETURN_FOCUS=document.activeElement;
+  UX_MODAL=key;UX_POINT=point;UX_TAB="all";
+  const m=document.getElementById("accountModal");
+  m.classList.add("open");m.setAttribute("aria-hidden","false");
+  document.body.style.overflow="hidden";
+  renderAccountTrades();
+  document.getElementById("uxPanelBody").scrollTop=0;
+  document.getElementById("uxClose").focus({preventScroll:true});
+}
+function closeAccountTrades(){
+  if(!UX_MODAL)return;
+  const key=UX_MODAL;
+  UX_MODAL=null;UX_POINT=null;
+  const m=document.getElementById("accountModal");
+  m.classList.remove("open");m.setAttribute("aria-hidden","true");
+  document.body.style.overflow=SETTLE_MODAL_OPEN?"hidden":"";
+  let target=UX_RETURN_FOCUS;
+  if(!target||!document.contains(target)||target===document.body){
+    target=Array.from(document.querySelectorAll("[data-open-account]")).find(e=>e.dataset.openAccount===key);
+  }
+  if(target&&target.focus)target.focus({preventScroll:true});
+}
+function uxPointFromEvent(e,element,points,padding=0){
+  if(!points.length)return null;
+  const rect=element.getBoundingClientRect();
+  let ratio=rect.width?(e.clientX-rect.left)/rect.width:0;
+  if(padding)ratio=(ratio*padding.w-padding.p)/(padding.w-2*padding.p);
+  ratio=Math.max(0,Math.min(1,ratio));
+  return points[Math.round(ratio*(points.length-1))];
+}
+document.addEventListener("click",e=>{
+  if(!SNAP)return;
+  const tab=e.target.closest("[data-ux-tab]");
+  if(tab){UX_TAB=tab.dataset.uxTab;renderAccountTrades();return;}
+  if(e.target.closest("#uxClearPoint")){UX_POINT=null;renderAccountTrades();return;}
+  const pc=e.target.closest("#uxPanelChart");
+  if(pc){UX_POINT=uxPointFromEvent(e,pc,UX_PANEL_POINTS,{w:1000,p:10});renderAccountTrades();return;}
+  if(e.target.closest("#accountModal"))return;
+  const trigger=e.target.closest("[data-open-account],[data-account],#cardsGrid .card");
+  if(!trigger)return;
+  const key=trigger.dataset.openAccount||trigger.dataset.account||trigger.dataset.key;
+  const a=(SNAP.accounts||[]).find(x=>x.key===key);
+  if(!a)return;
+  const spark=e.target.closest(".spark-wrap");
+  let point=null;
+  if(spark){
+    const points=uxCurve(a);
+    const p=uxPointFromEvent(e,spark.querySelector("svg")||spark,points);
+    if(p&&Number.isFinite(p.ms))point=p;
+  }
+  openAccountTrades(key,point);
+});
+function uxOpenCombined(e){
+  if(!SNAP)return;
+  const points=uxCombined();
+  let point=null;
+  if(points.length){
+    const area=EQUITY_CHART&&EQUITY_CHART.chartArea;
+    const canvas=document.getElementById("equityChart");
+    const rect=canvas.getBoundingClientRect();
+    if(area&&e){
+      const ratio=Math.max(0,Math.min(1,(e.clientX-rect.left-area.left)/(area.right-area.left)));
+      // The combined chart's displayed labels are chronological snapshots.
+      const labels=EQUITY_CHART.data.labels||[];
+      const li=Math.round(ratio*(labels.length-1));
+      const ms=uxTime(labels[li]);
+      if(Number.isFinite(ms))point=points.reduce((best,p)=>Math.abs(p.ms-ms)<Math.abs(best.ms-ms)?p:best,points[0]);
+    }
+  }
+  openAccountTrades("all",point);
+}
+(function(){
+  const m=document.getElementById("accountModal");
+  document.getElementById("uxClose").addEventListener("click",closeAccountTrades);
+  m.addEventListener("pointerdown",e=>{UX_DOWN_OUTSIDE=e.target===m;});
+  m.addEventListener("click",e=>{if(e.target===m&&UX_DOWN_OUTSIDE)closeAccountTrades();UX_DOWN_OUTSIDE=false;});
+  document.getElementById("uxAccountSelect").addEventListener("change",e=>openAccountTrades(e.target.value,null));
+  document.addEventListener("keydown",e=>{
+    if(UX_MODAL){
+      if(e.key==="Escape"){e.preventDefault();closeAccountTrades();return;}
+      if(e.key==="Tab"){
+        const f=Array.from(m.querySelectorAll('button:not([disabled]),a[href],select,input,[tabindex="0"]')).filter(x=>x.getClientRects().length);
+        if(f.length){
+          const first=f[0],last=f[f.length-1];
+          if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+          else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+        }
+      }
       return;
     }
-    if (res.status === "dispatched" || res.status === "already_running") {
-      const start = Date.now();
-      const maxMs = 75000;
-      let updated = false;
-      while (Date.now() - start < maxMs) {
-        const elapsed = Math.floor((Date.now() - start) / 1000);
-        btn.textContent = (res.status === "already_running" ? "Bots running… " : "Running bots… ") + elapsed + "s";
-        await sleep(4000);
-        await loadSnapshot(false);
-        if (SNAP?.updated_at_utc && SNAP.updated_at_utc !== prevUpdated) { updated = true; break; }
+    if((e.key==="Enter"||e.key===" ")&&e.target.matches("#cardsGrid .card")){
+      e.preventDefault();openAccountTrades(e.target.dataset.key,null);
+    }
+  });
+  document.getElementById("equityChart").addEventListener("click",uxOpenCombined);
+})();
+
+const RUN_LABEL="Run bots now";
+let RUN_BUSY=false;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function uxRunMessage(msg){
+  const el=document.getElementById("runMessage");
+  el.textContent=msg||"";el.style.display=msg?"block":"none";
+}
+async function uxApi(body){
+  const r=await fetch("/api/run",{method:"POST",cache:"no-store",headers:{Accept:"application/json","Content-Type":"application/json"},body:JSON.stringify(body)});
+  let data=null;try{data=await r.json();}catch(_){}
+  return {ok:r.ok&&Boolean(data&&data.ok),http:r.status,data:data||{}};
+}
+function uxUpdateTimes(){
+  if(!SNAP)return;
+  document.querySelectorAll("[data-ux-ago]").forEach(el=>{
+    const t=el.dataset.uxAgo?Number(el.dataset.uxAgo):NaN;el.textContent=uxAgo(t);
+  });
+  let t=NaN;
+  if(UX_LATEST_RUN)t=Date.parse(UX_LATEST_RUN.status==="completed"?UX_LATEST_RUN.updated_at:UX_LATEST_RUN.created_at);
+  if(!Number.isFinite(t)){
+    const cycles=(SNAP.accounts||[]).map(uxLastCycle).filter(Number.isFinite);
+    t=cycles.length?Math.max(...cycles):Date.parse(SNAP.updated_at_utc);
+  }
+  const el=document.getElementById("lastRun");
+  if(el){
+    el.textContent=UX_LATEST_RUN&&UX_LATEST_RUN.status!=="completed"?"Bots running · started "+uxAgo(t):"Last run: "+uxAgo(t);
+    el.title=Number.isFinite(t)?UX_DISPLAY.format(new Date(t))+" ET":"";
+  }
+}
+async function uxRefreshStatus(){
+  if(RUN_BUSY)return;
+  try{
+    const r=await uxApi({action:"status"});
+    if(r.ok){
+      UX_LATEST_RUN=r.data.latest||null;
+      const next=r.data.deadlines||{};
+      const changed=JSON.stringify(next)!==JSON.stringify(UX_DEADLINES);
+      UX_DEADLINES=next;
+      if(changed&&SNAP){renderHeader();renderKPIs();renderCards();if(UX_MODAL)renderAccountTrades();}
+    }
+  }catch(_){}
+  uxUpdateTimes();
+}
+async function runBotsNow(){
+  if(RUN_BUSY)return;
+  RUN_BUSY=true;
+  const btn=document.getElementById("runNowBtn");
+  btn.disabled=true;btn.textContent="Starting…";uxRunMessage("");
+  try{
+    let r;
+    try{r=await uxApi({action:"run"});}catch(_){r={ok:false,data:{error:"service_unavailable"}};}
+    const d=r.data;
+    if(!r.ok){
+      if(d.error==="missing_token"){
+        const loaded=await loadSnapshot(true);
+        uxRunMessage("The run button still needs a server-side GitHub token. "+(loaded?"Loaded the latest available snapshot.":"Could not load the snapshot."));
+        return;
       }
-      if (updated) {
-        await finish("✓ Updated", 2500);
-      } else {
-        showErr("Bot cycle was triggered but the snapshot hasn't updated within 75s. It may still be finishing — click ↻ Refresh in a moment.");
-        await finish("Still running…", 2500);
+      if(d.status==="rate_limited"){
+        const loaded=await loadSnapshot(true);
+        const wait=Math.ceil(Number(d.retry_after_s||120));
+        uxRunMessage("A bot run started recently, so no new run was started. Try again in "+wait+" seconds. "+(loaded?"Latest snapshot loaded.":""));
+        return;
       }
+      const loaded=await loadSnapshot(true);
+      uxRunMessage("Could not start the bots ("+(d.error||"HTTP "+r.http)+"). "+(loaded?"Loaded the latest available snapshot.":""));
       return;
     }
-    throw new Error("Unexpected response from /api/refresh: " + String(res.status));
-  } catch (e) {
-    showErr(e.message || String(e));
-    await finish(RUN_LABEL, 0);
+    if(d.status!=="dispatched"&&d.status!=="already_running")throw new Error("Unexpected response");
+    btn.textContent="Running…";
+    uxRunMessage(d.status==="already_running"?"A bot run is already in progress. Waiting for it to finish; no duplicate run was started.":"Bot run started. This page will update automatically when it finishes.");
+    let runId=d.run_id||null;
+    const began=Date.now();
+    let completed=null,failures=0;
+    while(Date.now()-began<10*60*1000){
+      await sleep(5000);
+      try{
+        const query={action:"status"};
+        if(runId)query.run_id=runId;
+        else if(d.previous_id!=null)query.previous_id=d.previous_id;
+        const s=await uxApi(query);
+        if(!s.ok){failures++;}
+        else{
+          failures=0;
+          UX_LATEST_RUN=s.data.latest||UX_LATEST_RUN;
+          if(s.data.run){
+            runId=s.data.run.id;
+            if(s.data.run.status==="completed"){completed=s.data.run;break;}
+          }
+        }
+      }catch(_){failures++;}
+      uxUpdateTimes();
+      if(failures>=3&&Date.now()-began>=90000)break;
+    }
+    const loaded=await loadSnapshot(true);
+    if(completed){
+      if(completed.conclusion==="success")uxRunMessage(loaded?"Bot run completed. Dashboard updated.":"Bot run completed, but the dashboard could not download the latest snapshot.");
+      else uxRunMessage("Bot run finished with status: "+(completed.conclusion||"unknown")+". "+(loaded?"Latest available snapshot loaded.":""));
+    }else{
+      uxRunMessage("The run is taking longer than expected. "+(loaded?"Latest available snapshot loaded; ":"")+"the dashboard checks for new data every minute.");
+    }
+  }catch(e){
+    uxRunMessage("Could not complete the update: "+(e.message||String(e)));
+  }finally{
+    RUN_BUSY=false;btn.disabled=false;btn.textContent=RUN_LABEL;
+    uxRefreshStatus();
   }
 }
 
+const uxOriginalUpdateAge=updateAge;
+updateAge=function(){uxOriginalUpdateAge();uxUpdateTimes();};
 loadSnapshot(false);
+uxRefreshStatus();
 setInterval(() => loadSnapshot(false), 60000);
+setInterval(uxRefreshStatus, 60000);
 setInterval(updateAge, 15000);
 </script>
 </body>

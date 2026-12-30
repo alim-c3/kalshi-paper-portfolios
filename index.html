@@ -394,10 +394,10 @@ const BOT_META = {
   computer_one: { short: "Computer One", desc: "V4 · NBA Player Props (PTS/AST/REB) multi-factor · ¼–½ Kelly 0.5–2.5% · hold to settlement", color: "#10b981", v4: true },
   computer_two: { short: "Computer Two", desc: "V4 · Weather Physics + Microstructure · main + underdog sleeves · ¼–⅓ Kelly · hold to settlement", color: "#ec4899", v4: true },
   favorites_big_bets: { short: "Favorites Big Bets", desc: "V5 · Favorites signals · confidence Kelly 2–10% ($20–$100) · $100/game · 40% open · hold winners", color: "#8b5cf6", v5: true },
-  v5_weather_no: { short: "V5 Weather NO", desc: "V5 · NO when model <10% and YES mid ≥25% · evening next-day · flat 2% · calibration whitelist", color: "#14b8a6", v5: true },
-  v5_weather_locked: { short: "V5 Weather Locked", desc: "V5 · after t_peak_local, METAR high-so-far decided brackets · flat 2%", color: "#0ea5e9", v5: true },
-  v5_spreads_hold: { short: "V5 Spreads Hold", desc: "V5 · spreads 55–80¢ · flat 2% · hold to settlement · salvage ≤18¢", color: "#6366f1", v5: true },
-  v5_favorites_hold: { short: "V5 Favorites Hold", desc: "V5 · Favorites signals · flat 2% · hold to settlement · salvage ≤22¢", color: "#d946ef", v5: true }
+  v5_weather_no: { short: "V5 Weather NO", desc: "V5 · NO when model P(YES) ≤20% and YES mid 15–40¢ · edge ≥2¢ · shrunk-Kelly sizing 0.5–5% by CLV · $100/city-day", color: "#14b8a6", v5: true },
+  v5_weather_locked: { short: "V5 Weather Locked", desc: "V5 · after t_peak_local, METAR-topped brackets priced 80–95¢ · shrunk-Kelly sizing 0.5–5% by CLV · $100/city-day", color: "#0ea5e9", v5: true },
+  v5_spreads_hold: { short: "V5 Spreads Hold", desc: "V5 · spreads 55–59¢ · net edge ≥3¢ · shrunk-Kelly sizing 0.5–5% by CLV · hold to settlement · salvage ≤18¢ for 10 min", color: "#6366f1", v5: true },
+  v5_favorites_hold: { short: "V5 Favorites Hold", desc: "V5 · Favorites 75–82¢ · shrunk-Kelly sizing 0.5–5% by CLV · hold to settlement · salvage ≤22¢ for 10 min", color: "#d946ef", v5: true }
 };
 
 let SNAP = null;

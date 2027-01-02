@@ -482,7 +482,7 @@
 #cardsGrid .spark-wrap { height:150px; flex:1 0 150px; cursor:pointer; }
 #cardsGrid .spark-wrap svg * { vector-effect:non-scaling-stroke; }
 #cardsGrid .card-eq { font-size:1.1rem; }
-#cardsGrid .bar-group, #cardsGrid .card-stats, #cardsGrid .card-foot, #cardsGrid .card > .view-trades { display:none; }
+#cardsGrid .bar-group, #cardsGrid .card-foot, #cardsGrid .card > .view-trades { display:none; }
 #cardsGrid .status-pill { font-size:.62rem; padding:2px 6px; white-space:normal; max-width:58%; text-align:right; flex-shrink:0; }
 #cardsGrid .card-desc { overflow-wrap:anywhere; }
 @media(max-width:700px){
@@ -513,6 +513,19 @@
  #settleWlPills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:4px;padding:4px;border:1px solid var(--border-hi);border-radius:11px;background:var(--surface)}
  #settleWlPills .pill-btn{min-height:48px;touch-action:manipulation}
 }
+
+/* Portfolio statistics above each equity chart */
+#cardsGrid .card-eq-row { flex-wrap:wrap; gap:4px 12px; }
+#cardsGrid .card-eq { font-size:1.25rem; }
+#cardsGrid .card-total-pnl { text-align:right; margin-left:auto; }
+#cardsGrid .card-total-pnl .card-pnl { margin-top:2px; }
+#cardsGrid .card-stats { display:grid; grid-template-columns:1fr 1.25fr .55fr 1fr; gap:6px; padding:8px 0 0; }
+#cardsGrid .card-stats > div { min-width:0; }
+#cardsGrid .cs-k { color:var(--muted); font-size:.65rem; }
+#cardsGrid .cs-v { font-size:.78rem; overflow-wrap:anywhere; }
+#cardsGrid .cs-rate { display:inline; color:var(--muted); font-size:.7rem; font-weight:500; margin-left:3px; white-space:nowrap; }
+#cardsGrid .card-name { overflow-wrap:anywhere; }
+
 </style>
 </head>
 <body>
@@ -752,10 +765,37 @@ function renderHeader() {
   updateAge();
 }
 
+function portfolioTotalPnl(a) {
+  if (uxNum(a.equity)) return Number(a.equity) - Number(a.start_bankroll || 1000);
+  if (uxNum(a.mtm_pnl)) return Number(a.mtm_pnl);
+  return null;
+}
+function portfolioSortedAccounts(accounts) {
+  return [...accounts].sort((a,b) => {
+    const x=portfolioTotalPnl(a),y=portfolioTotalPnl(b);
+    if(x===null)return y===null?0:1;
+    if(y===null)return -1;
+    return y-x;
+  });
+}
+function portfolioWagered(a) {
+  if(!Array.isArray(a.open_positions)&&!Array.isArray(a.recent_settled)) {
+    const supplied=[a.total_wagered,a.wagered].find(uxNum);
+    return supplied!==undefined?Number(supplied):null;
+  }
+  let cents=0,missing=false;
+  for(const [rows,kind] of [[a.open_positions||[],"open"],[a.recent_settled||[],"closed"]]) {
+    for(const t of rows) {
+      const v=uxWagered(t,kind);
+      if(v===null)missing=true;else cents+=Math.round(v*100);
+    }
+  }
+  return missing?(uxNum(a.total_wagered)?Number(a.total_wagered):null):cents/100;
+}
 function renderCards() {
-  const accounts = SNAP.accounts || [];
+  const accounts = portfolioSortedAccounts(SNAP.accounts || []);
   document.getElementById("cardsGrid").innerHTML = accounts.map(a => {
-    const meta = BOT_META[a.key] || { short: a.name, desc: "" };
+    const meta = BOT_META[a.key] || { short: a.name || a.key, desc: "" };
     const v4Badge = meta.v4 ? ' <span class="v4-badge" style="border-color:' + meta.color + '66;color:' + meta.color + '">V4</span>' : '';
     const start = Number(a.start_bankroll || 1000);
     const expPct = start ? (Number(a.open_cost || 0) / start) * 100 : 0;
@@ -765,14 +805,24 @@ function renderCards() {
     const stLabel = uxSt.active ? oldStLabel : uxSt.label.toUpperCase();
     const activeCls = BOT_FILTER === a.key ? " active" : "";
     const dur = a.cycle_duration_s != null ? Number(a.cycle_duration_s).toFixed(1) + "s cycle" : "—";
+    const totalPnl=portfolioTotalPnl(a);
+    const totalPct=totalPnl!==null&&start>0?totalPnl/start*100:null;
+    const wins=Number(a.wins||0),losses=Number(a.losses||0);
+    const winRate=wins+losses>0?wins/(wins+losses)*100:null;
     return '<div class="card' + activeCls + '" data-key="' + esc(a.key) + '" tabindex="0" aria-label="' + esc("View " + uxName(a) + " trades") + '">' +
       '<div class="card-top">' +
         '<div><div class="card-name">' + esc(meta.short) + v4Badge + '</div><div class="card-desc">' + esc(uxAccountDesc(a)) + '</div></div>' +
         '<span class="status-pill ' + esc(uxSt.cls === "settling_only" ? "settling_only" : a.status) + '" title="' + esc(uxSt.title) + '">' + esc(stLabel) + '</span>' +
       '</div>' +
       '<div class="card-eq-row">' +
-        '<div class="card-eq">' + fmt$(a.equity) + '</div>' +
-        '<div class="card-pnl ' + pnlClass(a.mtm_pnl) + '">' + fmt$(a.mtm_pnl, true) + ' (' + fmtPct(a.mtm_roi_pct, true) + ')</div>' +
+        '<div data-card-stat="equity"><div class="cs-k">Equity</div><div class="card-eq">' + fmt$(a.equity) + '</div></div>' +
+        '<div class="card-total-pnl" data-card-stat="pnl"><div class="cs-k">Total P&amp;L</div><div class="card-pnl ' + pnlClass(totalPnl) + '">' + fmt$(totalPnl, true) + ' (' + fmtPct(totalPct, true) + ')</div></div>' +
+      '</div>' +
+      '<div class="card-stats">' +
+        '<div data-card-stat="realized"><div class="cs-k">Realized</div><div class="cs-v ' + pnlClass(a.realized) + '">' + fmt$(a.realized, true) + '</div></div>' +
+        '<div data-card-stat="record" title="Win rate: wins divided by recorded wins and losses"><div class="cs-k">W–L</div><div class="cs-v">' + wins + '–' + losses + ' <span class="cs-rate">' + (winRate===null?'—':winRate.toFixed(0)+'%') + '</span></div></div>' +
+        '<div data-card-stat="open"><div class="cs-k">Open</div><div class="cs-v">' + uxOpenCount(a) + '</div></div>' +
+        '<div data-card-stat="wagered" title="Open and settled filled positions, including entry fees. Excludes unfilled orders."><div class="cs-k">Wagered</div><div class="cs-v">' + fmt$(portfolioWagered(a)) + '</div></div>' +
       '</div>' +
       '<div class="spark-wrap">' + sparklineSVG(a.equity_curve, start) + '</div>' +
       '<div class="bar-group">' +
@@ -780,12 +830,6 @@ function renderCards() {
         '<div class="bar-track"><div class="bar-fill exp' + (expPct > 25 ? ' warn' : '') + '" style="width:' + Math.min(100, (expPct / 30) * 100).toFixed(1) + '%"></div></div></div>' +
         '<div><div class="bar-row"><span>Drawdown (10% throttle)</span><span>' + fmtPct(ddPct) + '</span></div>' +
         '<div class="bar-track"><div class="bar-fill dd' + (ddPct >= 8 ? ' danger' : '') + '" style="width:' + Math.min(100, (ddPct / 10) * 100).toFixed(1) + '%"></div></div></div>' +
-      '</div>' +
-      '<div class="card-stats">' +
-        '<div><div class="cs-k">Cash</div><div class="cs-v">' + fmt$(a.cash) + '</div></div>' +
-        '<div><div class="cs-k">Open Cost</div><div class="cs-v">' + fmt$(a.open_cost) + '</div></div>' +
-        '<div><div class="cs-k">Realized</div><div class="cs-v ' + pnlClass(a.realized) + '">' + fmt$(a.realized, true) + '</div></div>' +
-        '<div><div class="cs-k">W–L</div><div class="cs-v">' + (a.wins || 0) + '–' + (a.losses || 0) + '</div></div>' +
       '</div>' +
       '<div class="card-foot"><span>' + esc(a.last_cycle_et || "—") + '</span><span>' + esc(dur) + '</span></div>' +
         '<div class="view-trades" style="font-size:.76rem;font-weight:600">View trades →</div>' +
@@ -1766,7 +1810,7 @@ function pfPrepareSelection(){
 }
 function pfSetOptions(sel){
  const opt=a=>'<option value="'+esc(a.key)+'">'+esc(uxName(a))+'</option>';
- const active=(SNAP?.accounts||[]),archived=pfAll().filter(pfIsArchived);
+ const active=portfolioSortedAccounts(SNAP?.accounts||[]),archived=pfAll().filter(pfIsArchived);
  const html='<option value="all">All active portfolios</option>'+
    '<optgroup label="Active">'+active.map(opt).join("")+'</optgroup>'+
    (archived.length?'<optgroup label="Archived">'+archived.map(opt).join("")+'</optgroup>':"");

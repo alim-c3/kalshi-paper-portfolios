@@ -1901,6 +1901,10 @@ function pfRender(){
  document.getElementById("pfOpenCount").textContent=accounts.reduce((n,a)=>n+(a.open_positions||[]).length,0);
  document.getElementById("pfSettledCount").textContent=accounts.reduce((n,a)=>n+(a.recent_settled||[]).length,0);
  document.querySelectorAll(".bot-filters .pill-btn").forEach(b=>b.classList.toggle("active",b.dataset.bot===BOT_FILTER));
+ document.querySelectorAll(".bot-filters [data-bot], #settleBotPills [data-smbot]").forEach(b=>{
+   const key=b.dataset.bot||b.dataset.smbot;
+   b.style.display=pfIsArchived(pfAll().find(x=>x.key===key))?"none":"";
+ });
  const a=pfAll().find(x=>x.key===PORTFOLIO_SELECTION);
  const archived=pfIsArchived(a);
  document.getElementById("activeMain").hidden=archived;
@@ -1917,12 +1921,12 @@ function pfRender(){
  let chart=uxPanelChart(uxCurve(a).filter(p=>Number.isFinite(p.ms)),Number(a.start_bankroll||1000));
  chart=chart.replace('id="uxPanelChart"','id="pfArchivedChart"').replace("Select a point to highlight trades held at that time","");
  view.innerHTML='<div class="pf-archive" data-archived-view="'+esc(a.key)+'">'+
-   '<div class="pf-archive-head"><h2>'+esc(uxName(a))+' <span class="ux-st stopped">Archived · read-only</span></h2>'+
+   '<div class="pf-archive-head"><h2>'+esc(uxName(a))+' <span class="ux-st stopped">'+(a.archive_pending?'Archived · closing open positions':'Archived · read-only')+'</span></h2>'+
    '<button type="button" class="btn" id="pfBack">Back to active portfolios</button></div>'+
    '<div class="card-desc">'+esc(BOT_META[a.key]?.desc||a.name||"")+'</div>'+
-   '<div class="ux-sub">Last trade: '+uxFmtTime(a.last_trade_utc)+' · Final cycle: '+uxFmtTime(a.last_cycle_et,a.last_cycle_et||"—")+' · Not included in active totals</div>'+
+   '<div class="ux-sub">Last trade: '+uxFmtTime(a.last_trade_utc)+(a.archive_pending?' · Last cycle: ':' · Final cycle: ')+uxFmtTime(a.last_cycle_et,a.last_cycle_et||"—")+' · Not included in active totals</div>'+
    '<div class="ux-metrics">'+
-     metric("Final equity",fmt$(a.equity),"Started with "+fmt$(a.start_bankroll))+
+     metric(a.archive_pending?"Current equity":"Final equity",fmt$(a.equity),"Started with "+fmt$(a.start_bankroll))+
      metric("Realized P&L",fmt$(a.realized,true),fmtPct(a.mtm_roi_pct,true)+" overall",pnlClass(a.realized))+
      metric("Wins – losses",(a.wins||0)+"–"+(a.losses||0),(a.settled||0)+" closed positions")+
      metric("Average CLV",uxFmtClv(c.value),esc(c.n||0)+" trades with CLV",pnlClass(c.value))+

@@ -599,6 +599,7 @@
         <button class="pill-btn v5" data-bot="favorites_big_bets" onclick="setBotFilter('favorites_big_bets')">Favorites Big Bets</button>
         <button class="pill-btn v5" data-bot="v5_weather_no" onclick="setBotFilter('v5_weather_no')">V5 Weather NO</button>
         <button class="pill-btn v5" data-bot="v5_spreads_hold" onclick="setBotFilter('v5_spreads_hold')">V5 Spreads Hold</button>
+        <button class="pill-btn v5" data-bot="computer_three" onclick="setBotFilter('computer_three')">Computer Three</button>
       </div>
       <div class="settled-filters" id="settledControls" style="display:none">
         <input class="search-input" id="tradeSearch" type="search" placeholder="Search ticker, title, reason…" oninput="renderActivity()">
@@ -627,6 +628,7 @@
         <button class="pill-btn v5" data-smbot="favorites_big_bets" onclick="setSettleModalBot('favorites_big_bets')">Favorites Big Bets</button>
         <button class="pill-btn v5" data-smbot="v5_weather_no" onclick="setSettleModalBot('v5_weather_no')">V5 Weather NO</button>
         <button class="pill-btn v5" data-smbot="v5_spreads_hold" onclick="setSettleModalBot('v5_spreads_hold')">V5 Spreads Hold</button>
+        <button class="pill-btn v5" data-smbot="computer_three" onclick="setSettleModalBot('computer_three')">Computer Three</button>
       </div>
       <div class="grp" id="settleWlPills">
         <button class="pill-btn active" data-smwl="all" onclick="setSettleModalWL('all')">All</button>
@@ -663,6 +665,7 @@ const BOT_META = {
   favorites_big_bets: { short: "Favorites Big Bets", desc: "V5 · Favorites signals · confidence Kelly 2–10% ($20–$100) · $100/game · 40% open · hold winners", color: "#8b5cf6", v5: true },
   v5_weather_no: { short: "V5 Weather NO", desc: "V5 · NO when model P(YES) ≤20% and YES mid 10–60¢ (NO ~40–90¢) · edge ≥2¢ net, skip >20¢ · city whitelist logged, not blocking · fixed ¼ Kelly on shrunk edge, 0.5–5% from first trade · $100/city-day", color: "#14b8a6", v5: true },
   v5_spreads_hold: { short: "V5 Spreads Hold", desc: "V5 · spreads 55–80¢ · net edge ≥2¢, skip >20¢ · fixed ¼ Kelly on shrunk edge, 0.5–5% from first trade · hold to settlement · salvage ≤18¢ for 10 min · ROI/CLV reported by band", color: "#6366f1", v5: true },
+  computer_three: { short: "Computer Three", desc: "Independent · NBA/NCAAB/NFL/NHL moneylines, spreads, totals 20–90¢ (no longshots, no weather) · fair = 70% sharp-weighted de-vigged sportsbook consensus + 30% Kalshi mid · enter when price ≥2¢ below fair after fees, skip claimed edge >20¢, prioritize sportsbook moves ≥2¢ in 30 min that Kalshi hasn't followed · ¼ Kelly on shrunk edge 0.5–5%, smaller when books and Kalshi disagree · maker limits · max $100 and 3 bets per game, no opposing legs, 30% open, daily stop at −5%, half size after 10% drawdown · hold winners, salvage if fair <12% and bid ≥2¢ for 10 min · live gate: avg CLV ≥ +1¢ over 50 settled", color: "#f97316" },
 };
 
 let SNAP = null;

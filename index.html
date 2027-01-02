@@ -567,9 +567,7 @@
         <button class="pill-btn active" data-bot="all" onclick="setBotFilter('all')">All</button>
         <button class="pill-btn v5" data-bot="favorites_big_bets" onclick="setBotFilter('favorites_big_bets')">Favorites Big Bets</button>
         <button class="pill-btn v5" data-bot="v5_weather_no" onclick="setBotFilter('v5_weather_no')">V5 Weather NO</button>
-        <button class="pill-btn v5" data-bot="v5_weather_locked" onclick="setBotFilter('v5_weather_locked')">V5 Weather Locked</button>
         <button class="pill-btn v5" data-bot="v5_spreads_hold" onclick="setBotFilter('v5_spreads_hold')">V5 Spreads Hold</button>
-        <button class="pill-btn v5" data-bot="v5_favorites_hold" onclick="setBotFilter('v5_favorites_hold')">V5 Favorites Hold</button>
       </div>
       <div class="settled-filters" id="settledControls" style="display:none">
         <input class="search-input" id="tradeSearch" type="search" placeholder="Search ticker, title, reason…" oninput="renderActivity()">
@@ -597,9 +595,7 @@
         <button class="pill-btn active" data-smbot="all" onclick="setSettleModalBot('all')">All</button>
         <button class="pill-btn v5" data-smbot="favorites_big_bets" onclick="setSettleModalBot('favorites_big_bets')">Favorites Big Bets</button>
         <button class="pill-btn v5" data-smbot="v5_weather_no" onclick="setSettleModalBot('v5_weather_no')">V5 Weather NO</button>
-        <button class="pill-btn v5" data-smbot="v5_weather_locked" onclick="setSettleModalBot('v5_weather_locked')">V5 Weather Locked</button>
         <button class="pill-btn v5" data-smbot="v5_spreads_hold" onclick="setSettleModalBot('v5_spreads_hold')">V5 Spreads Hold</button>
-        <button class="pill-btn v5" data-smbot="v5_favorites_hold" onclick="setSettleModalBot('v5_favorites_hold')">V5 Favorites Hold</button>
       </div>
       <div class="grp" id="settleWlPills">
         <button class="pill-btn active" data-smwl="all" onclick="setSettleModalWL('all')">All</button>
@@ -635,9 +631,7 @@ const BOT_META = {
   computer_two: { short: "Computer Two", desc: "V4 · Weather Physics + Microstructure · main + underdog sleeves · ¼–⅓ Kelly · hold to settlement", color: "#ec4899", v4: true },
   favorites_big_bets: { short: "Favorites Big Bets", desc: "V5 · Favorites signals · confidence Kelly 2–10% ($20–$100) · $100/game · 40% open · hold winners", color: "#8b5cf6", v5: true },
   v5_weather_no: { short: "V5 Weather NO", desc: "V5 · NO when model P(YES) ≤20% and YES mid 10–60¢ (NO ~40–90¢) · edge ≥2¢ net, skip >20¢ · city whitelist logged, not blocking · fixed ¼ Kelly on shrunk edge, 0.5–5% from first trade · $100/city-day", color: "#14b8a6", v5: true },
-  v5_weather_locked: { short: "V5 Weather Locked", desc: "V5 · after t_peak_local, METAR-decided brackets priced 70–97¢ · edge ≥2¢ net · fixed ¼ Kelly on shrunk edge, 0.5–5% from first trade · $100/city-day", color: "#0ea5e9", v5: true },
   v5_spreads_hold: { short: "V5 Spreads Hold", desc: "V5 · spreads 55–80¢ · net edge ≥2¢, skip >20¢ · fixed ¼ Kelly on shrunk edge, 0.5–5% from first trade · hold to settlement · salvage ≤18¢ for 10 min · ROI/CLV reported by band", color: "#6366f1", v5: true },
-  v5_favorites_hold: { short: "V5 Favorites Hold", desc: "V5 · Favorites 60–82¢ · net edge ≥2¢, skip >20¢ · fixed ¼ Kelly on shrunk edge, 0.5–5% from first trade · hold to settlement · salvage ≤22¢ for 10 min · ROI/CLV reported by band", color: "#d946ef", v5: true }
 };
 
 let SNAP = null;
@@ -755,7 +749,7 @@ function renderCards() {
     const dur = a.cycle_duration_s != null ? Number(a.cycle_duration_s).toFixed(1) + "s cycle" : "—";
     return '<div class="card' + activeCls + '" data-key="' + esc(a.key) + '" tabindex="0" aria-label="' + esc("View " + uxName(a) + " trades") + '">' +
       '<div class="card-top">' +
-        '<div><div class="card-name">' + esc(meta.short) + v4Badge + '</div><div class="card-desc">' + esc(meta.desc) + '</div></div>' +
+        '<div><div class="card-name">' + esc(meta.short) + v4Badge + '</div><div class="card-desc">' + esc(uxAccountDesc(a)) + '</div></div>' +
         '<span class="status-pill ' + esc(uxSt.cls === "settling_only" ? "settling_only" : a.status) + '" title="' + esc(uxSt.title) + '">' + esc(stLabel) + '</span>' +
       '</div>' +
       '<div class="card-eq-row">' +
@@ -1283,6 +1277,9 @@ function uxStatus(a) {
   if(raw==="archived"||raw==="stopped"||raw==="read_error"){
     return {cls:"stopped",label:raw.replace(/_/g," "),title:raw==="read_error"?"Account data unavailable":"Account is not running",active:false};
   }
+  if(a.entries_paused===true){
+    return {cls:"settling_only",label:a.entry_control_label||"Entries paused, settling open bets",title:"No new bets. Salvage exits and settlement continue.",active:false};
+  }
   if(expired||a.can_take_new_bets===false||a.can_enter===false||raw==="settling_only"||raw==="finished"){
     return {cls:"settling_only",label:"Settling only",title:Number.isFinite(deadline)?"No new bets after "+UX_DISPLAY.format(new Date(deadline))+" ET":"No new bets",active:false};
   }
@@ -1290,6 +1287,14 @@ function uxStatus(a) {
     return {cls:"active",label:"Active",title:Number.isFinite(deadline)?"New bets through "+UX_DISPLAY.format(new Date(deadline))+" ET":"Can take new bets",active:true};
   }
   return {cls:"stopped",label:raw||"Unknown",title:"",active:false};
+}
+function uxAccountDesc(a){
+  const meta=BOT_META[a.key]||{};
+  const parts=[];
+  if(a.entry_control_label)parts.push(a.entry_control_label);
+  if(a.reset_utc)parts.push("Fresh "+fmt$(a.start_bankroll)+" start: "+(a.reset_et||uxFmtTime(a.reset_utc)));
+  if(meta.desc)parts.push(meta.desc);
+  return parts.join(" · ")||a.name||"";
 }
 function uxCurve(a){
   return (a.equity_curve||[]).map((p,i)=>({ms:uxTime(p.utc||p.t),v:Number(p.v),i,t:p.t})).filter(p=>Number.isFinite(p.v));
@@ -1469,6 +1474,8 @@ function renderAccountTrades(){
   if(a){
     const st=uxStatus(a),c=uxClv(a);
     stats='<span class="ux-st '+st.cls+'" title="'+esc(st.title)+'">'+esc(st.label)+'</span>';
+    if(a.entry_control_label&&!a.entries_paused)stats+='<span><strong>'+esc(a.entry_control_label)+'</strong></span>';
+    if(a.reset_utc)stats+='<span><strong>Fresh '+esc(fmt$(a.start_bankroll))+' start: '+esc(a.reset_et||uxFmtTime(a.reset_utc))+'</strong></span>';
     stats+='<span>Equity <strong>'+fmt$(a.equity)+'</strong></span><span>P&amp;L <strong class="'+pnlClass(a.mtm_pnl)+'">'+fmt$(a.mtm_pnl,true)+' ('+fmtPct(a.mtm_roi_pct,true)+')</strong></span>';
     stats+='<span>W–L <strong>'+(a.wins||0)+'–'+(a.losses||0)+'</strong></span><span>Avg CLV <strong class="'+pnlClass(c.value)+'">'+uxFmtClv(c.value)+'</strong></span>';
     if(a.archived)stats+='<span>Realized <strong>'+fmt$(a.realized,true)+'</strong></span><span>Last trade <strong>'+uxFmtTime(a.last_trade_utc)+'</strong></span>';
@@ -1710,7 +1717,8 @@ async function runBotsNow(){
 function pfAll(){return (SNAP&&(SNAP._allAccounts||SNAP.accounts))||[];}
 function pfIsArchived(a){return Boolean(a&&(a.archived===true||a.status==="archived"));}
 function pfNormalize(data){
- const all=data.accounts||[];
+ const deleted=new Set(["v5_weather_"+"locked","v5_favorites_"+"hold"]);
+ const all=(data.accounts||[]).filter(a=>!deleted.has(a.key));
  const active=all.filter(a=>!pfIsArchived(a));
  const out={...data,accounts:active,_allAccounts:all};
  if(active.length!==all.length){

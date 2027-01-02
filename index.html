@@ -495,6 +495,24 @@
  .ux-combined-total { gap:5px; font-size:.65rem; }
  .ux-combined-total strong { font-size:.7rem; }
 }
+
+/* Settled result filters */
+.result-filter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;margin:10px 0 12px;background:var(--surface);border:1px solid var(--border-hi);border-radius:11px;max-width:480px;box-sizing:border-box;width:100%}
+.result-filter button{appearance:none;min-width:0;min-height:44px;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:inherit;font-size:.9rem;font-weight:650;cursor:pointer;touch-action:manipulation}
+.result-filter button span{font-family:var(--mono);font-size:.78em;margin-left:3px;opacity:.85}
+.result-filter button:hover{color:var(--text);background:var(--surface-2,#1b2332)}
+.result-filter button.active,.result-filter button.active:hover{background:#2563eb;color:#fff}
+.result-filter button[data-result="wins"].active{background:#15803d;color:#fff}
+.result-filter button[data-result="losses"].active{background:#b91c1c;color:#fff}
+.result-filter button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.result-note{font-size:.74rem;color:var(--muted);margin:-6px 0 10px}
+@media(max-width:700px){
+ .result-filter{max-width:none;margin-top:8px}
+ .result-filter button{min-height:48px;padding:8px 3px;font-size:.92rem;white-space:nowrap}
+ .result-section .ux-list-totals[data-kind="closed"] .ux-total-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #settleWlPills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:4px;padding:4px;border:1px solid var(--border-hi);border-radius:11px;background:var(--surface)}
+ #settleWlPills .pill-btn{min-height:48px;touch-action:manipulation}
+}
 </style>
 </head>
 <body>
@@ -1124,7 +1142,7 @@ function renderSettleModal() {
   let rows = allSettledRows();
   if (!showBot) rows = rows.filter(t => t.botKey === SETTLE_MODAL_BOT);
   if (SETTLE_MODAL_WL === "wins") rows = rows.filter(t => Number(t.pnl || 0) > 0);
-  if (SETTLE_MODAL_WL === "losses") rows = rows.filter(t => Number(t.pnl || 0) < 0);
+  if (SETTLE_MODAL_WL === "losses") rows = rows.filter(t => Number(t.pnl || 0) <= 0);
   const wins = rows.filter(t => Number(t.pnl || 0) > 0).length;
   const losses = rows.filter(t => Number(t.pnl || 0) < 0).length;
   const net = rows.reduce((s, t) => s + Number(t.pnl || 0), 0);
@@ -1173,6 +1191,7 @@ function openSettleModal() {
   document.body.style.overflow = "hidden";
   renderSettleModal();
   document.getElementById("settleModalClose").focus();
+  navRequestSync();
 }
 
 function closeSettleModal() {
@@ -1181,6 +1200,7 @@ function closeSettleModal() {
   m.classList.remove("open");
   m.setAttribute("aria-hidden", "true");
   document.body.style.overflow = "";
+  navRequestSync();
 }
 
 function setSettleModalBot(bot) {
@@ -1207,7 +1227,7 @@ let UX_DEADLINES = {};
 let UX_VIEW = null;
 let PORTFOLIO_SELECTION = "all";
 let UX_LATEST_RUN = null;
-let UX_MODAL = null;
+let UX_MODAL = null; let PANEL_WL = "all"; let ARCHIVE_WL = "all";
 let UX_TAB = "all";
 let UX_POINT = null;
 let UX_RETURN_FOCUS = null;
@@ -1495,7 +1515,7 @@ function renderAccountTrades(){
   ].map(([k,l])=>'<button type="button" class="pill-btn '+(UX_TAB===k?"active":"")+'" data-ux-tab="'+k+'" aria-pressed="'+(UX_TAB===k)+'">'+l+'</button>').join("")+'</div>';
   if(UX_TAB==="all"||UX_TAB==="open")html+='<h3 class="ux-group">Open positions ('+open.length+')</h3>'+uxListTotals(open,"open")+uxTradeTable(open,"open");
   if((UX_TAB==="all"&&resting.length)||UX_TAB==="resting")html+='<h3 class="ux-group">Resting orders ('+resting.length+')</h3>'+uxListTotals(resting,"resting")+uxTradeTable(resting,"resting");
-  if(UX_TAB==="all"||UX_TAB==="closed")html+='<h3 class="ux-group">Settled / exited ('+closed.length+')</h3>'+uxListTotals(closed,"closed")+uxTradeTable(closed,"closed");
+  if(UX_TAB==="all"||UX_TAB==="closed")html+=resultSection(closed,"panel","Settled / exited",rows=>uxListTotals(rows,"closed"),rows=>uxTradeTable(rows,"closed"));
   body.innerHTML=html;
   body.scrollTop=scroll;
 }
@@ -1503,7 +1523,7 @@ function openAccountTrades(key,point=null,view=null){
   if(!SNAP)return;
   UX_VIEW=view;
   const wasOpen=Boolean(UX_MODAL);
-  if(!wasOpen)UX_RETURN_FOCUS=document.activeElement;
+  if(!wasOpen){UX_RETURN_FOCUS=document.activeElement;PANEL_WL="all";}
   UX_MODAL=key;UX_POINT=point;UX_TAB="all";
   const m=document.getElementById("accountModal");
   m.classList.add("open");m.setAttribute("aria-hidden","false");
@@ -1511,6 +1531,7 @@ function openAccountTrades(key,point=null,view=null){
   renderAccountTrades();
   document.getElementById("uxPanelBody").scrollTop=0;
   document.getElementById("uxClose").focus({preventScroll:true});
+  navRequestSync();
 }
 function closeAccountTrades(){
   if(!UX_MODAL)return;
@@ -1524,6 +1545,7 @@ function closeAccountTrades(){
     target=Array.from(document.querySelectorAll("[data-open-account]")).find(e=>e.dataset.openAccount===key);
   }
   if(target&&target.focus)target.focus({preventScroll:true});
+  navRequestSync();
 }
 function uxPointFromEvent(e,element,points,padding=0){
   if(!points.length)return null;
@@ -1814,11 +1836,10 @@ function pfRenderPositions(){
  pfSetOptions(sel);sel.value=UX_MODAL;
  const body=document.getElementById("uxPanelBody"),scroll=body.scrollTop;
  const label=a?uxName(a)+(a.archived?" (archived, read-only)":""):"All active portfolios";
- body.innerHTML=pfSummary(rows,kind,label)+
-   '<div class="ux-tabs" role="group" aria-label="Position type">'+
+ const tabs='<div class="ux-tabs" role="group" aria-label="Position type">'+
    '<button type="button" class="pill-btn '+(kind==="open"?"active":"")+'" aria-pressed="'+(kind==="open")+'" data-pf-view="open">Open positions</button>'+
-   '<button type="button" class="pill-btn '+(kind==="closed"?"active":"")+'" aria-pressed="'+(kind==="closed")+'" data-pf-view="closed">Settled positions</button></div>'+
-   pfTable(rows,kind);
+   '<button type="button" class="pill-btn '+(kind==="closed"?"active":"")+'" aria-pressed="'+(kind==="closed")+'" data-pf-view="closed">Settled positions</button></div>';
+ body.innerHTML=kind==="closed"?tabs+resultSection(rows,"panel","",filtered=>pfSummary(filtered,"closed",label),filtered=>pfTable(filtered,"closed")):pfSummary(rows,kind,label)+tabs+pfTable(rows,kind);
  body.scrollTop=scroll;
 }
 function openPositionsPanel(kind){
@@ -1860,7 +1881,7 @@ function pfRender(){
      metric("Average CLV",uxFmtClv(c.value),esc(c.n||0)+" trades with CLV",pnlClass(c.value))+
    '</div><h3 class="ux-group">Equity curve</h3>'+chart+
    (open.length?'<h3 class="ux-group">Open positions</h3>'+pfSummary(open,"open",uxName(a))+pfTable(open,"open"):"")+
-   '<h3 class="ux-group">Settled positions ('+closed.length+')</h3>'+pfSummary(closed,"closed",uxName(a))+pfTable(closed,"closed")+
+   resultSection(closed,"archive","Settled positions",rows=>pfSummary(rows,"closed",uxName(a)),rows=>pfTable(rows,"closed"))+
    '</div>';
  document.getElementById("pfBack").addEventListener("click",()=>pfSelect("all"));
 }
@@ -1869,6 +1890,7 @@ function pfSelect(key){
  PORTFOLIO_SELECTION=key;
  pfPrepareSelection();
  renderCards();renderActivity();pfRender();
+  navRequestSync();
 }
 document.getElementById("portfolioSelect").addEventListener("change",e=>pfSelect(e.target.value));
 document.getElementById("uxPanelBody").addEventListener("click",e=>{
@@ -1888,6 +1910,157 @@ function pfApplyActiveFilter(){
    el.style.display=a&&!pfIsArchived(a)&&key!==a.key?"none":"";
  });
 }
+
+
+/* Portfolio navigation and settled-trade result filters.
+   History entries preserve the current URL, including query and hash. */
+function resultIsWin(t){return Number(t.pnl||0)>0;}
+function resultSection(rows,scope,title,summary,table){
+ const filter=scope==="archive"?ARCHIVE_WL:PANEL_WL;
+ const wins=rows.filter(resultIsWin);
+ const losses=rows.filter(t=>!resultIsWin(t));
+ const scratches=losses.filter(t=>Number(t.pnl||0)===0).length;
+ const shown=filter==="wins"?wins:filter==="losses"?losses:rows;
+ const controls='<div class="result-filter" role="group" aria-label="Filter settled trades by result">'+
+   [["all","All",rows.length],["wins","Wins",wins.length],["losses","Losses",losses.length]].map(([k,l,n])=>
+   '<button type="button" class="'+(filter===k?"active":"")+'" data-result="'+k+'" data-result-scope="'+scope+'" aria-pressed="'+(filter===k)+'">'+l+' <span>'+n+'</span></button>').join("")+'</div>';
+ const totals=summary(shown).replace('<div class="ux-total-metrics">','<div class="ux-total-metrics"><div class="ux-total-metric" data-total="count"><div class="pf-total-label">Trades</div><div class="pf-total-value">'+shown.length+'</div></div>');
+ const note=scratches&&filter!=="wins"?'<div class="result-note">Losses include '+scratches+(scratches===1?' break-even trade':' break-even trades')+' with $0 P&amp;L.</div>':"";
+ const list=!shown.length&&rows.length?'<div class="ux-trades"><div class="empty">No settled '+(filter==="wins"?"wins":"losses")+'.</div></div>':table(shown);
+ return '<section class="result-section" data-result-section="'+scope+'">'+(title?'<h3 class="ux-group">'+title+' ('+shown.length+')</h3>':"")+controls+totals+note+list+'</section>';
+}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("[data-result]");
+ if(!b)return;
+ const scope=b.dataset.resultScope,value=b.dataset.result;
+ if(scope==="archive"){ARCHIVE_WL=value;pfRender();}
+ else{PANEL_WL=value;renderAccountTrades();navSync();}
+ const focus=document.querySelector('[data-result-scope="'+scope+'"][data-result="'+value+'"]');
+ if(focus)focus.focus({preventScroll:true});
+});
+
+let NAV_PENDING=false;
+let NAV_APPLYING=false;
+let NAV_QUEUED=false;
+let NAV_RESTORE=Boolean(history.state&&Array.isArray(history.state.kalshiNav)&&history.state.kalshiNav.length);
+let NAV_ROOT="all";
+let NAV_ARCHIVE_KEY=null;
+
+function navCurrent(){
+ const st=history.state;
+ return st&&Array.isArray(st.kalshiNav)?st.kalshiNav:[];
+}
+function navIsArchive(key){
+ return pfIsArchived(pfAll().find(a=>a.key===key));
+}
+function navDesired(){
+ const out=[];
+ if(NAV_ARCHIVE_KEY&&navIsArchive(NAV_ARCHIVE_KEY))out.push({type:"archive",key:NAV_ARCHIVE_KEY});
+ if(UX_MODAL)out.push({type:"account",key:UX_MODAL,view:UX_VIEW||null,filter:PANEL_WL});
+ if(SETTLE_MODAL_OPEN)out.push({type:"latest"});
+ return out;
+}
+function navRequestSync(){
+ if(NAV_APPLYING||NAV_RESTORE||NAV_QUEUED)return;
+ NAV_QUEUED=true;
+ queueMicrotask(()=>{NAV_QUEUED=false;navSync();});
+}
+function navSync(){
+ if(NAV_PENDING||NAV_APPLYING||NAV_RESTORE||!SNAP)return;
+ try{
+   const cur=navCurrent();
+   if(!UX_MODAL&&!SETTLE_MODAL_OPEN){
+     NAV_ARCHIVE_KEY=navIsArchive(PORTFOLIO_SELECTION)?PORTFOLIO_SELECTION:null;
+   }else if(NAV_ARCHIVE_KEY&&!navIsArchive(NAV_ARCHIVE_KEY)){
+     NAV_ARCHIVE_KEY=null;
+   }
+   if(!cur.length){
+     // The base entry records which dashboard selection to return to.
+     const base=!navIsArchive(PORTFOLIO_SELECTION)?PORTFOLIO_SELECTION:NAV_BASE;
+     NAV_ROOT=base&&!navIsArchive(base)?base:"all";
+   }
+   const want=navDesired();
+   let common=0;
+   while(common<cur.length&&common<want.length&&cur[common].type===want[common].type)common++;
+   if(common<cur.length){
+     NAV_PENDING=true;
+     history.go(common-cur.length);
+     return;
+   }
+   const old=history.state&&typeof history.state==="object"?history.state:{};
+   if(cur.length){
+     const merged=want.slice(0,cur.length);
+     if(JSON.stringify(cur)!==JSON.stringify(merged))
+       history.replaceState({...old,kalshiNav:merged},"");
+   }
+   for(let i=cur.length;i<want.length;i++){
+     if(i===0)history.replaceState({...old,kalshiNav:[],kalshiRoot:NAV_ROOT},"");
+     history.pushState({...old,kalshiNav:want.slice(0,i+1),kalshiRoot:NAV_ROOT},"");
+   }
+ }catch(e){
+   NAV_PENDING=false;
+   console.warn("Could not update dashboard history",e);
+ }
+}
+
+let NAV_BASE="all";
+function navApply(stack){
+ if(!SNAP){NAV_RESTORE=true;return;}
+ NAV_APPLYING=true;
+ try{
+   const archive=stack.find(l=>l.type==="archive");
+   const account=stack.find(l=>l.type==="account");
+   const latest=stack.find(l=>l.type==="latest");
+   if(SETTLE_MODAL_OPEN&&!latest)closeSettleModal();
+
+   const saved=history.state?.kalshiRoot;
+   NAV_ROOT=typeof saved==="string"&&(saved==="all"||(pfAll().some(a=>a.key===saved)&&!navIsArchive(saved)))?saved:"all";
+   NAV_BASE=NAV_ROOT;
+   NAV_ARCHIVE_KEY=archive&&navIsArchive(archive.key)?archive.key:null;
+   const selection=NAV_ARCHIVE_KEY||NAV_ROOT;
+   if(PORTFOLIO_SELECTION!==selection)pfSelect(selection);
+
+   if(account&&(account.key==="all"||pfAll().some(a=>a.key===account.key))){
+     if(UX_MODAL!==account.key||(UX_VIEW||null)!==(account.view||null))
+       openAccountTrades(account.key,null,account.view||null);
+     PANEL_WL=account.filter||"all";
+     renderAccountTrades();
+   }else if(UX_MODAL)closeAccountTrades();
+   if(latest&&!SETTLE_MODAL_OPEN)openSettleModal();
+ }finally{NAV_APPLYING=false;}
+ navSync();
+}
+
+window.addEventListener("popstate",()=>{
+ if(NAV_PENDING){
+   NAV_PENDING=false;
+   navSync();
+   return;
+ }
+ const stack=navCurrent();
+ if(!stack.length&&!UX_MODAL&&!SETTLE_MODAL_OPEN&&!NAV_ARCHIVE_KEY)return;
+ navApply(stack);
+});
+
+const navOriginalSelect=pfSelect;
+pfSelect=function(key){
+ const previous=PORTFOLIO_SELECTION;
+ if(!NAV_APPLYING&&!UX_MODAL&&!SETTLE_MODAL_OPEN){
+   if(!navIsArchive(key))NAV_BASE=key;
+   else if(!navIsArchive(previous))NAV_BASE=previous;
+   if(previous!==key)ARCHIVE_WL="all";
+ }
+ return navOriginalSelect(key);
+};
+const navLoadSnapshot=loadSnapshot;
+loadSnapshot=async function(manual=false){
+ const result=await navLoadSnapshot(manual);
+ if(NAV_RESTORE&&SNAP){
+   NAV_RESTORE=false;
+   navApply(navCurrent());
+ }else if(SNAP)navRequestSync();
+ return result;
+};
 
 const uxOriginalUpdateAge=updateAge;
 updateAge=function(){uxOriginalUpdateAge();uxUpdateTimes();};

@@ -472,6 +472,29 @@
  .ux-total-metrics .pf-total-value{font-size:1rem;overflow-wrap:anywhere}
  .ux-total-detail{flex-basis:100%;text-align:left}
 }
+
+/* Graph-first dashboard */
+#kpiGrid { margin-bottom:12px; padding:9px 14px; }
+.ux-combined-total { display:flex; align-items:baseline; gap:12px; white-space:nowrap; font-size:.85rem; font-family:var(--mono); }
+.ux-combined-total strong { font-size:.95rem; }
+#cardsGrid .card { min-width:0; gap:8px; }
+#cardsGrid .card > :first-child > :first-child { min-width:0; }
+#cardsGrid .spark-wrap { height:150px; flex:1 0 150px; cursor:pointer; }
+#cardsGrid .spark-wrap svg * { vector-effect:non-scaling-stroke; }
+#cardsGrid .card-eq { font-size:1.1rem; }
+#cardsGrid .bar-group, #cardsGrid .card-stats, #cardsGrid .card-foot, #cardsGrid .card > .view-trades { display:none; }
+#cardsGrid .status-pill { font-size:.62rem; padding:2px 6px; white-space:normal; max-width:58%; text-align:right; flex-shrink:0; }
+#cardsGrid .card-desc { overflow-wrap:anywhere; }
+@media(max-width:700px){
+ #kpiGrid { padding:8px 10px; }
+ .ux-combined-total { gap:8px; font-size:.75rem; }
+ .ux-combined-total strong { font-size:.82rem; }
+ #cardsGrid .spark-wrap { height:140px; flex-basis:140px; }
+}
+@media(max-width:350px){
+ .ux-combined-total { gap:5px; font-size:.65rem; }
+ .ux-combined-total strong { font-size:.7rem; }
+}
 </style>
 </head>
 <body>
@@ -515,9 +538,6 @@
 
   <div id="runMessage" role="status" aria-live="polite"></div>
 
-  <div class="ux-section-title">Account details <small>Select an account or its chart to view trades</small></div>
-  <div class="cards" id="cardsGrid"></div>
-
   <div class="chart-card">
     <div class="chart-head">
       <div>
@@ -530,6 +550,9 @@
       <canvas id="equityChart"></canvas>
     </div>
   </div>
+
+  <div class="ux-section-title">Account equity charts <small>Select a chart to view trades</small></div>
+  <div class="cards" id="cardsGrid"></div>
 
   <div class="section">
     <div class="section-head">
@@ -1305,47 +1328,10 @@ function renderKPIs(){
   const start=Number(t.starting_capital||accounts.reduce((s,a)=>s+Number(a.start_bankroll||0),0));
   const equity=uxNum(t.equity)?Number(t.equity):accounts.reduce((s,a)=>s+Number(a.equity||0),0);
   const pnl=uxNum(t.mtm_pnl)?Number(t.mtm_pnl):equity-start;
-  const days=accounts.map(uxToday);
-  const today=accounts.length&&days.every(v=>v!==null)?days.reduce((s,v)=>s+v,0):null;
-  const p=uxParts(Date.now()),midnight=uxET(p.year,p.month,p.day);
-  const todayTrades=accounts.flatMap(a=>a.recent_settled||[]).filter(x=>{const tm=uxTime(uxClosedTime(x));return tm>=midnight&&tm<Date.now()+60000;});
-  const todayReal=todayTrades.reduce((s,x)=>s+Number(x.pnl||0),0);
-  const metrics=[
-    {label:"Active equity",val:fmt$(equity),sub:accounts.length+" active accounts · from "+fmt$(start).replace(".00",""),cls:""},
-    {label:"Total P&L",val:fmt$(pnl,true),sub:fmtPct(start?pnl/start*100:null,true)+" overall",cls:pnlClass(pnl)},
-    {label:"Realized P&L",val:fmt$(t.realized,true),sub:(t.wins||0)+"W – "+(t.losses||0)+"L · "+(t.open_count||0)+" open",cls:pnlClass(t.realized)},
-    {label:"Today's P&L (ET)",val:today===null?"—":fmt$(today,true),sub:today===null?"History unavailable":fmt$(todayReal,true)+" realized today",cls:pnlClass(today)}
-  ];
-  const active=accounts.filter(a=>uxStatus(a).active).length;
-  const rows=accounts.map((a,i)=>{
-    const st=uxStatus(a),c=uxClv(a),last=uxLastCycle(a);
-    const wl=(a.wins||0)+"–"+(a.losses||0);
-    const ap=uxNum(a.mtm_pnl)?Number(a.mtm_pnl):Number(a.equity||0)-Number(a.start_bankroll||1000);
-    const pct=uxNum(a.mtm_roi_pct)?Number(a.mtm_roi_pct):(Number(a.start_bankroll)?ap/Number(a.start_bankroll)*100:null);
-    return '<tr class="ux-account-row" data-account="'+esc(a.key)+'">'+
-      '<td class="ux-name"><button class="ux-link-btn" type="button" data-open-account="'+esc(a.key)+'">'+esc(uxName(a))+'</button></td>'+
-      '<td class="ux-desktop"><span class="ux-st '+st.cls+'" title="'+esc(st.title)+'">'+esc(st.label)+'</span></td>'+
-      '<td class="num ux-eq">'+fmt$(a.equity)+'</td>'+
-      '<td class="num ux-desktop '+pnlClass(ap)+'">'+fmt$(ap,true)+' <span class="ux-sub" style="display:inline">('+fmtPct(pct,true)+')</span></td>'+
-      '<td class="num ux-desktop">'+wl+'</td>'+
-      '<td class="num ux-desktop">'+uxOpenCount(a)+'</td>'+
-      '<td class="num ux-desktop '+pnlClass(c.value)+'" title="'+esc(c.n||0)+' trades with Kalshi CLV">'+uxFmtClv(c.value)+'</td>'+
-      '<td class="num ux-desktop muted"><span data-ux-ago="'+ (Number.isFinite(last)?last:"") +'" title="'+uxFmtTime(last)+'">'+uxAgo(last)+'</span></td>'+
-      '<td class="ux-details">'+
-        '<div style="display:flex;gap:5px 12px;align-items:center;flex-wrap:wrap;color:var(--muted)">'+
-        '<span class="ux-st '+st.cls+'" title="'+esc(st.title)+'">'+esc(st.label)+'</span>'+
-        '<strong class="'+pnlClass(ap)+'" style="font-weight:600">'+fmt$(ap,true)+' ('+fmtPct(pct,true)+')</strong>'+
-        '<span>'+wl+' W–L</span><span>'+uxOpenCount(a)+' open</span>'+
-        '<span>CLV <span class="'+pnlClass(c.value)+'">'+uxFmtClv(c.value)+'</span></span>'+
-        '<span><span data-ux-ago="'+(Number.isFinite(last)?last:"")+'">'+uxAgo(last)+'</span></span>'+
-        '</div></td></tr>';
-  }).join("");
   document.getElementById("kpiGrid").innerHTML=
-    '<div class="ux-metrics">'+metrics.map(k=>'<div class="ux-metric"><div class="kpi-label">'+k.label+'</div><div class="kpi-val '+k.cls+'">'+k.val+'</div><div class="kpi-sub">'+k.sub+'</div></div>').join("")+'</div>'+
-    '<div class="ux-summary-head"><strong style="color:var(--text)">Active accounts</strong><span>'+active+' taking new bets · '+(accounts.length-active)+' settling only / inactive · Select an account to see trades</span></div>'+
-    '<table class="ux-table"><thead><tr><th>Account</th><th>Status</th><th class="num">Equity</th><th class="num">P&amp;L</th><th class="num">W–L</th><th class="num">Open</th><th class="num">Avg CLV</th><th class="num">Last run</th></tr></thead><tbody>'+rows+'</tbody></table>';
+    '<div class="ux-combined-total"><span>Total <strong>'+fmt$(equity)+'</strong></span>'+
+    '<span class="'+pnlClass(pnl)+'">'+fmt$(pnl,true)+' ('+fmtPct(start?pnl/start*100:null,true)+')</span></div>';
 }
-
 function uxMarket(t){
   let url="";
   if(t.url){
